@@ -52,9 +52,9 @@ test('paper aggregation sums question scores and section maximums', () => {
     q('mcq',0,{c:4,w:-1}),q('integer',5,{c:4,w:0},{tol:0})
   ]},{name:'Chemistry',subject:'Chemistry',questions:[q('mcq',1,{c:4,w:-1})]}];
   const report=scoring.evaluatePaper(sections,[0,'5',0],legacy);
-  assert.equal(report.total,12); assert.equal(report.maxMarks,12);
+  assert.equal(report.total,7); assert.equal(report.maxMarks,12);
   assert.equal(report.subjects.find(x=>x.subject==='Physics').marks,8);
-  assert.equal(report.counts.correct,3);
+  assert.equal(report.counts.correct,2); assert.equal(report.counts.wrong,1);
 });
 test('paper report is deterministic and JSON serializable', () => {
   const sections=[{name:'Maths',questions:[q('mcq',0,{c:4,w:-1})]}];
