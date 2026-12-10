@@ -41,7 +41,8 @@
       var matrixPartial = Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
       var matrixPenaltyCount = matrixWrong === 0 ? 0 : (mk.wm === "flat" ? 1 : matrixWrong);
       var matrixMarks = round(matrixPartial + mk.w * matrixPenaltyCount);
-      return result(matrixMarks > 0 ? "p" : "w", matrixMarks, mk.c, matrixCorrect, matrixWrong, true);
+      var matrixStatus = matrixMarks > 0 || (matrixCorrect > 0 && matrixWrong === 0) ? "p" : "w";
+      return result(matrixStatus, matrixMarks, mk.c, matrixCorrect, matrixWrong, true);
     }
     if (q.type === "multi") {
       if (!Array.isArray(response) || !Array.isArray(q.ans)) throw new Error("Multiple-select response and answer must be arrays.");
@@ -55,7 +56,8 @@
       var partial = Math.min(mk.c, partialRate * correctSelected);
       var penaltyCount = incorrectSelected === 0 ? 0 : (mk.wm === "flat" ? 1 : incorrectSelected);
       var marks = round(partial + (mk.w * penaltyCount));
-      return result(marks > 0 ? "p" : "w", marks, mk.c, correctSelected, incorrectSelected, true);
+      var multiStatus = marks > 0 || (correctSelected > 0 && incorrectSelected === 0) ? "p" : "w";
+      return result(multiStatus, marks, mk.c, correctSelected, incorrectSelected, true);
     }
     if (q.type === "integer") {
       var raw = typeof response === "number" ? String(response) : String(response).trim();

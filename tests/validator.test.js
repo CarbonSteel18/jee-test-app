@@ -57,10 +57,13 @@ test('malformed nested structures return validation errors rather than throwing'
 });
 
 test('legacy embedded sample remains valid in the original app contract', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(html, /var SAMPLE =/);
-  assert.match(html, /if \(!p\) \{ init\(SAMPLE\); return; \}/);
-  assert.match(html, /PaperEngine\.parse\(paper\)/);
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
+  assert.match(app, /var SAMPLE =/);
+  assert.match(app, /if \(!p\) \{ init\(SAMPLE\); return; \}/);
+  assert.match(app, /PaperEngine\.parse\(paper\)/);
+  assert.match(html, /<script src="js\/app\.js"><\/script>/);
 });
 
 test('requires all paper metadata and positive duration/total values', () => {
@@ -203,4 +206,30 @@ test('navigation policy enforces revisit and free-section restrictions while all
   assert.equal(policy.canNavigate(0,2,visited,sections,{free:false,revisit:true}),false);
   assert.equal(policy.canNavigate(2,0,visited,sections,{free:true,revisit:true}),true);
   assert.equal(policy.canNavigate(2,4,visited,sections,{free:true,revisit:true}),false);
+});
+
+test('accepts benign restricted SVG data URLs without throwing', () => {
+  const safe = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%3E%3Crect/%3E%3C/svg%3E";
+  assert.doesNotThrow(() => validator.safeAssetSource(safe));
+  assert.equal(validator.safeAssetSource(safe), true);
+});
+
+test('rejects obvious local and private-network HTTPS asset destinations', () => {
+  [
+    'https://localhost/image.png',
+    'https://127.0.0.1/image.png',
+    'https://10.0.0.8/image.png',
+    'https://192.168.1.20/image.png',
+    'https://router.local/image.png',
+    'https://[::1]/image.png'
+  ].forEach(url => assert.equal(validator.safeAssetSource(url), false, url));
+  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), true);
+});
+
+test('rejects interactive matrices with more than 26 rows or columns', () => {
+  const p = clone(JSON.parse(fs.readFileSync(path.join(__dirname, 'phase4-renderer-demo.json'), 'utf8')));
+  const matrix = p.questions.find(q => q.type === 'matrix');
+  matrix.matrix.right = Array.from({length:27}, (_, i) => 'Option ' + i);
+  const r = validator.validate(p);
+  assert.equal(hasCode(r, 'MATRIX_SIZE_LIMIT'), true);
 });

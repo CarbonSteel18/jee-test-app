@@ -2,20 +2,35 @@
 (function (root) {
   "use strict";
   function esc(value) {
-    return String(value == null ? "" : value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  // Rich text is accepted only after the paper engine's sanitizer. If the renderer
+  // is used independently, fall back to text escaping rather than trusting HTML.
+  function rich(value) {
+    var text = String(value == null ? "" : value);
+    if (root.PaperEngine && typeof root.PaperEngine.sanitizeMarkup === "function")
+      return root.PaperEngine.sanitizeMarkup(text);
+    return esc(text);
   }
   function render(q, answer) {
     var html = "";
-    if (q.passage) html += '<section class="passage" aria-label="Comprehension passage"><b>Passage</b><div>' + q.passage + '</div></section>';
-    if (q.assertion) html += '<section class="assertion-block"><p><b>Assertion (A):</b> ' + q.assertion.assertion + '</p><p><b>Reason (R):</b> ' + q.assertion.reason + '</p></section>';
-    html += '<div class="qt">' + q.q + '</div>';
+    if (q.passage) html += '<section class="passage" aria-label="Comprehension passage"><b>Passage</b><div>' + rich(q.passage) + '</div></section>';
+    if (q.assertion) {
+      var assertionText = typeof q.assertion === "string" ? q.assertion : q.assertion.assertion;
+      var reasonText = typeof q.assertion === "string" ? q.reason : q.assertion.reason;
+      html += '<section class="assertion-block"><p><b>Assertion (A):</b> ' + rich(assertionText) + '</p><p><b>Reason (R):</b> ' + rich(reasonText) + '</p></section>';
+    }
+    html += '<div class="qt">' + rich(q.q) + '</div>';
     if (q.type === "matrix") {
-      html += '<div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th>' + esc(q.matrix.leftTitle) + '</th><th>' + esc(q.matrix.rightTitle) + '</th></tr></thead><tbody>';
+      html += '<div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th scope="col">' + rich(q.matrix.leftTitle) + '</th><th scope="col">' + rich(q.matrix.rightTitle) + '</th></tr></thead><tbody>';
       q.matrix.left.forEach(function (left, ri) {
-        html += '<tr><th scope="row">' + left + '</th><td><div class="matrix-choices">';
+        html += '<tr><th scope="row">' + rich(left) + '</th><td><div class="matrix-choices">';
         q.matrix.right.forEach(function (right, ci) {
           var selected = Array.isArray(answer) && Array.isArray(answer[ri]) && answer[ri].indexOf(ci) >= 0;
-          html += '<label class="matrix-choice"><input type="checkbox" ' + (selected ? 'checked ' : '') + 'aria-label="Match row ' + esc(String.fromCharCode(65 + ri)) + ' with option ' + esc(String.fromCharCode(65 + ci)) + '" onchange="pickMatrix(' + ri + ',' + ci + ')"><span><b>(' + String.fromCharCode(65 + ci) + ')</b> ' + right + '</span></label>';
+          var rowLabel = String.fromCharCode(65 + ri), optionLabel = String.fromCharCode(65 + ci);
+          html += '<label class="matrix-choice"><input type="checkbox" ' + (selected ? 'checked ' : '') + 'aria-label="Match row ' + esc(rowLabel) + ' with option ' + esc(optionLabel) + '" onchange="pickMatrix(' + ri + ',' + ci + ')"><span><b>(' + optionLabel + ')</b> ' + rich(right) + '</span></label>';
         });
         html += '</div></td></tr>';
       });
@@ -25,7 +40,8 @@
     } else {
       (q.opts || []).forEach(function (option, index) {
         var selected = q.type === "mcq" ? answer === index : (Array.isArray(answer) && answer.indexOf(index) >= 0);
-        html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" aria-label="Option ' + String.fromCharCode(65 + index) + '" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + String.fromCharCode(65 + index) + ') ' + option + '</span></label>';
+        var optionLabel = String.fromCharCode(65 + index);
+        html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" aria-label="Option ' + esc(optionLabel) + '" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + optionLabel + ') ' + rich(option) + '</span></label>';
       });
     }
     return html;
