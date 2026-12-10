@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "metadata": {
+    "title": "Phase 4 Renderer Acceptance Demo",
+    "exam": "JEE Test App QA",
+    "category": "Custom",
+    "language": "English",
+    "durationMinutes": 20,
+    "totalMarks": 24,
+    "totalQuestions": 6,
+    "year": 2026,
+    "source": "Phase 4 internal acceptance fixture"
+  },
+  "configuration": {
+    "navigation": {
+      "freeSectionNavigation": false,
+      "revisitQuestions": true
+    },
+    "defaultMarking": {
+      "single": { "correct": 4, "wrong": -1 },
+      "multiple": { "correct": 4, "wrong": -1, "partialPerCorrect": 1, "wrongMode": "perOption" },
+      "numerical": { "correct": 4, "wrong": -1 }
+    }
+  },
+  "sections": [
+    { "id": "physics", "name": "Physics", "subject": "Physics", "questionCount": 2 },
+    { "id": "chemistry", "name": "Chemistry", "subject": "Chemistry", "questionCount": 2 },
+    { "id": "mathematics", "name": "Mathematics", "subject": "Mathematics", "questionCount": 2 }
+  ],
+  "passages": {
+    "passage-01": {
+      "text": "A solution is prepared by dissolving 0.20 mol of a non-electrolyte solute in enough water to make 1.0 L of solution. Use this information to answer both linked questions."
+    }
+  },
+  "questions": [
+    {
+      "id": "PHY-MATRIX-01",
+      "section": "physics",
+      "type": "matrix",
+      "answerType": "multiple",
+      "statement": "Match each left-side item with every correct right-side item.",
+      "matrix": {
+        "leftTitle": "List-I",
+        "rightTitle": "List-II",
+        "left": ["(P) SI unit of force", "(Q) SI unit of energy", "(R) SI unit of power"],
+        "right": ["(A) watt", "(B) joule", "(C) newton", "(D) kg m s⁻²"],
+        "answer": [["C", "D"], ["B"], ["A"]]
+      },
+      "marking": { "correct": 4, "wrong": -1, "partialPerCorrect": 1, "wrongMode": "perOption" },
+      "solution": "Force is measured in newtons, energy in joules and power in watts. The newton is equivalent to kg m s⁻²."
+    },
+    {
+      "id": "PHY-ASSERT-01",
+      "section": "physics",
+      "type": "assertion",
+      "answerType": "single",
+      "assertion": "The slope of a position-time graph gives velocity.",
+      "reason": "Velocity is the rate of change of position with respect to time.",
+      "statement": "Choose the correct assertion-reason option.",
+      "options": ["Both are true and Reason explains Assertion", "Both are true but Reason does not explain Assertion", "Assertion is true but Reason is false", "Assertion is false but Reason is true"],
+      "answer": "A",
+      "solution": "The slope is Δx/Δt, which is velocity."
+    },
+    {
+      "id": "CHE-COMP-01",
+      "section": "chemistry",
+      "type": "comprehension",
+      "answerType": "single",
+      "passageRef": "passage-01",
+      "statement": "What is the molarity of the prepared solution?",
+      "options": ["0.10 mol L⁻¹", "0.20 mol L⁻¹", "0.40 mol L⁻¹", "2.0 mol L⁻¹"],
+      "answer": "B",
+      "solution": "Molarity = amount of solute / volume of solution = 0.20 mol / 1.0 L = 0.20 mol L⁻¹."
+    },
+    {
+      "id": "CHE-COMP-02",
+      "section": "chemistry",
+      "type": "comprehension",
+      "answerType": "single",
+      "passageRef": "passage-01",
+      "statement": "How many moles of solute are present in 250 mL of this solution?",
+      "options": ["0.025 mol", "0.050 mol", "0.10 mol", "0.20 mol"],
+      "answer": "B",
+      "solution": "n = M × V = 0.20 mol L⁻¹ × 0.250 L = 0.050 mol."
+    },
+    {
+      "id": "MAT-NUM-01",
+      "section": "mathematics",
+      "type": "numerical",
+      "statement": "Enter the value of 3 + 4.",
+      "answer": 7,
+      "tolerance": 0
+    },
+    {
+      "id": "MAT-SINGLE-01",
+      "section": "mathematics",
+      "type": "single",
+      "statement": "Which value is a prime number?",
+      "options": ["1", "9", "15", "7"],
+      "answer": "D"
+    }
+  ]
+}

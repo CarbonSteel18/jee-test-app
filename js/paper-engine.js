@@ -49,12 +49,13 @@
     var grouped = paper.sections.map(function (s) { return { id:s.id, name:s.name, subject:s.subject, questions:[] }; });
     var groupedById = Object.create(null); grouped.forEach(function (s) { groupedById[s.id] = s; });
     var assets = paper.assets || {};
+    var passages = paper.passages || {};
     paper.questions.forEach(function (q) {
       var section = sectionById[q.section], kind = root.PaperValidator.answerKind(q), scheme = resolveScheme(paper, section, q, kind);
       var statement = q.statement || "";
-      if (q.type === "assertion") statement = '<p><b>Assertion (A):</b> ' + (q.assertion || "") + '</p><p><b>Reason (R):</b> ' + (q.reason || "") + '</p>' + statement;
-      if (q.type === "comprehension") statement = '<div class="passage"><b>Passage</b><div>' + q.passage + '</div></div>' + statement;
-      if (q.type === "matrix" && q.matrix) {
+      // Assertion/reason and comprehension passages remain structured fields for the renderer.
+      // They are deliberately not flattened into the question statement.
+      if (q.type === "matrix" && q.matrix && !Array.isArray(q.matrix.answer)) {
         statement += '<table class="mt"><thead><tr><th>' + (q.matrix.leftTitle || "List-I") + '</th><th>' + (q.matrix.rightTitle || "List-II") + '</th></tr></thead><tbody>';
         var n = Math.max(q.matrix.left.length, q.matrix.right.length);
         for (var i = 0; i < n; i++) statement += '<tr><td>' + (q.matrix.left[i] || "") + '</td><td>' + (q.matrix.right[i] || "") + '</td></tr>';
@@ -63,11 +64,12 @@
       var filled = sanitizeMarkup(replaceAssets(statement, assets));
       var opts = Array.isArray(q.options) ? q.options.map(function (o) { return sanitizeMarkup(replaceAssets(o, assets)); }) : null;
       var solution = q.solution == null ? null : sanitizeMarkup(replaceAssets(q.solution, assets));
-      var type = kind === "single" ? "mcq" : kind === "multiple" ? "multi" : "integer";
-      var answer = q.answer;
-      if (kind === "single") answer = q.answer.charCodeAt(0) - 65;
-      else if (kind === "multiple") answer = q.answer.map(function (key) { return key.charCodeAt(0) - 65; }).sort(function (a,b) { return a-b; });
-      groupedById[q.section].questions.push({ id:q.id, type:type, q:filled, opts:opts, ans:answer, sol:solution, tol:q.tolerance === undefined ? 0 : q.tolerance, chapter:q.chapter || null, mk:{ c:scheme.correct, w:scheme.wrong, p:scheme.partialPerCorrect || 0, wm:scheme.wrongMode || "perOption" }, sourceType:q.type, subject:section.subject });
+      var interactiveMatrix = q.type === "matrix" && Array.isArray(q.matrix && q.matrix.answer);
+      var type = interactiveMatrix ? "matrix" : kind === "single" ? "mcq" : kind === "multiple" ? "multi" : "integer";
+      var answer = interactiveMatrix ? q.matrix.answer.map(function (row) { return row.map(function (key) { return key.charCodeAt(0) - 65; }).sort(function (a,b) { return a-b; }); }) : q.answer;
+      if (!interactiveMatrix && kind === "single") answer = q.answer.charCodeAt(0) - 65;
+      else if (!interactiveMatrix && kind === "multiple") answer = q.answer.map(function (key) { return key.charCodeAt(0) - 65; }).sort(function (a,b) { return a-b; });
+      groupedById[q.section].questions.push({ id:q.id, type:type, q:filled, opts:opts, ans:answer, matrix:interactiveMatrix ? { left:q.matrix.left.map(function (v) { return sanitizeMarkup(replaceAssets(v, assets)); }), right:q.matrix.right.map(function (v) { return sanitizeMarkup(replaceAssets(v, assets)); }), leftTitle:q.matrix.leftTitle || "List-I", rightTitle:q.matrix.rightTitle || "List-II" } : null, assertion:q.type === "assertion" ? { assertion:sanitizeMarkup(replaceAssets(q.assertion, assets)), reason:sanitizeMarkup(replaceAssets(q.reason, assets)) } : null, passage:q.type === "comprehension" ? sanitizeMarkup(replaceAssets(q.passageRef ? passages[q.passageRef].text : q.passage, assets)) : null, passageRef:q.passageRef || null, tol:q.tolerance === undefined ? 0 : q.tolerance, chapter:q.chapter || null, mk:{ c:scheme.correct, w:scheme.wrong, p:scheme.partialPerCorrect || 0, wm:scheme.wrongMode || "perOption" }, sourceType:q.type, subject:section.subject });
     });
     var globalMarking = {};
     ["mcq", "multi", "integer"].forEach(function (type) {

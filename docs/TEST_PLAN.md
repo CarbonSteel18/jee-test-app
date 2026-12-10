@@ -184,3 +184,23 @@ Every phase report must include:
 - Explicit phase exit-criteria checklist.
 
 Do not label a test as passed based only on code inspection.
+
+
+## 9. Phase 4 renderer and navigation acceptance additions
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| R-001 | Interactive matrix with one correct match per row | One selectable checkbox set per row; response restored on revisit |
+| R-002 | Matrix row has multiple correct right-side matches | Student can select multiple matches for that row |
+| R-003 | Matrix has exact complete response | Full configured correct award |
+| R-004 | Matrix has correct subset only | Row-wise partial credit |
+| R-005 | Matrix has incorrect selected match | Configured flat/per-option penalty |
+| R-006 | Matrix row is left blank | No penalty for that row |
+| R-007 | Legacy matrix uses table plus answer options | Continues to render and score as single choice |
+| R-008 | Assertion–reason question | Assertion and Reason remain separate labelled blocks |
+| R-009 | Two comprehension questions share passageRef | Both resolve the same shared passage record |
+| R-010 | Missing passageRef | Paper validation fails before test start |
+| N-001 | freeSectionNavigation is false | Direct section jumps are disabled; sequential progression remains possible |
+| N-002 | revisitQuestions is false | Previous/backward navigation and revisiting visited palette entries are blocked |
+| A-001 | Matrix checkbox accessed by keyboard | Focusable and selectable with native keyboard controls |
+| A-002 | Matrix checkbox inspected by assistive technology | Accessible row/option label is exposed |

@@ -132,3 +132,75 @@ test('rejects malformed HTTPS URLs and duplicate asset references', () => {
   assert.equal(hasCode(r, 'UNSAFE_ASSET_URL'), true);
   assert.equal(hasCode(r, 'DUPLICATE_ASSET'), true);
 });
+test('accepts interactive matrix questions with row-wise answer arrays and partial marking', () => {
+  const p=clone(fixture);
+  const q=p.questions.find(x=>x.type==='matrix');
+  q.answerType='multiple'; q.matrix.answer=[['A'],['B'],['C'],['D']];
+  q.marking={correct:4,wrong:-1,partialPerCorrect:1,wrongMode:'perOption'};
+  delete q.answer; delete q.options;
+  const r=validator.validate(p);
+  assert.equal(r.valid,true,JSON.stringify(r.errors));
+  const parsed=engine.parse(p);
+  assert.equal(parsed.ok,true,JSON.stringify(parsed.errors));
+  const normalized=parsed.test.sections.flatMap(x=>x.questions).find(x=>x.id===q.id);
+  assert.equal(normalized.type,'matrix');
+  assert.deepEqual(normalized.ans,[[0],[1],[2],[3]]);
+});
+test('rejects interactive matrix questions with missing rows or invalid match keys', () => {
+  const p=clone(fixture); const q=p.questions.find(x=>x.type==='matrix');
+  q.answerType='multiple'; q.matrix.answer=[['A'],['Z']]; q.marking={correct:4,wrong:-1,partialPerCorrect:1}; delete q.answer; delete q.options;
+  const r=validator.validate(p);
+  assert.equal(hasCode(r,'INVALID_MATRIX_ANSWER'),true);
+});
+
+test('allows multiple comprehension questions to reference one shared passage', () => {
+  const p=clone(fixture);
+  p.passages={passage_01:{text:'A shared reading passage for two linked questions.'}};
+  const comprehension=p.questions[0];
+  comprehension.type='comprehension'; comprehension.passageRef='passage_01'; delete comprehension.passage;
+  const second=clone(comprehension); second.id='PHY-NEW'; second.statement='A second question using the same passage.'; p.questions.push(second);
+  p.metadata.totalQuestions+=1; p.sections[0].questionCount+=1; p.metadata.totalMarks+=4;
+  const r=validator.validate(p);
+  assert.equal(r.valid,true,JSON.stringify(r.errors));
+  const parsed=engine.parse(p);
+  assert.equal(parsed.ok,true,JSON.stringify(parsed.errors));
+  const linked=parsed.test.sections[0].questions.filter(q=>q.passageRef==='passage_01');
+  assert.equal(linked.length,2);
+  assert.equal(linked[0].passage,linked[1].passage);
+});
+test('rejects comprehension references to missing shared passages', () => {
+  const p=clone(fixture); const q=p.questions[0];
+  q.type='comprehension'; q.passageRef='missing-passage'; delete q.passage;
+  assert.equal(hasCode(validator.validate(p),'UNKNOWN_PASSAGE'),true);
+});
+
+test('dedicated renderer outputs accessible interactive matrix controls', () => {
+  const renderer=require('../js/question-renderer.js');
+  const html=renderer.render({type:'matrix',q:'Match rows',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Left row'],right:['Right item']}},[[]]);
+  assert.match(html,/type="checkbox"/);
+  assert.match(html,/aria-label="Match row A with option A"/);
+});
+test('dedicated renderer keeps assertion and reason as separate labelled blocks', () => {
+  const renderer=require('../js/question-renderer.js');
+  const html=renderer.render({type:'mcq',q:'Choose',assertion:{assertion:'A text',reason:'R text'},opts:['One','Two']},null);
+  assert.match(html,/Assertion \(A\):/);
+  assert.match(html,/Reason \(R\):/);
+});
+
+test('matrix renderer restores saved row selections when the question is rendered again', () => {
+  const renderer=require('../js/question-renderer.js');
+  const question={type:'matrix',q:'Match',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Row one'],right:['Option one','Option two']}};
+  const html=renderer.render(question,[[1]]);
+  assert.match(html,/type="checkbox" checked aria-label="Match row A with option B"/);
+});
+
+test('navigation policy enforces revisit and free-section restrictions while allowing sequential progression', () => {
+  const policy=require('../js/navigation-policy.js');
+  const sections=[0,0,1,1], visited=[true,false,false,false];
+  assert.equal(policy.canNavigate(0,1,visited,sections,{free:false,revisit:false}),true);
+  assert.equal(policy.canNavigate(1,0,visited,sections,{free:false,revisit:false}),false);
+  assert.equal(policy.canNavigate(1,2,visited,sections,{free:false,revisit:false}),true);
+  assert.equal(policy.canNavigate(0,2,visited,sections,{free:false,revisit:true}),false);
+  assert.equal(policy.canNavigate(2,0,visited,sections,{free:true,revisit:true}),true);
+  assert.equal(policy.canNavigate(2,4,visited,sections,{free:true,revisit:true}),false);
+});
