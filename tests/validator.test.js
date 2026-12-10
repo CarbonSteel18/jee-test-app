@@ -118,3 +118,17 @@ test('repository load path contains the documented example paper', () => {
   const loadable = JSON.parse(fs.readFileSync(path.join(__dirname, 'example-paper.json'), 'utf8'));
   assert.equal(engine.parse(loadable).ok, true);
 });
+
+test('rejects conflicting answerType declarations and non-string solutions', () => {
+  const p = clone(fixture); p.questions[0].answerType = 'numerical'; p.questions[1].solution = { text: 'not a string' };
+  const r = validator.validate(p);
+  assert.equal(hasCode(r, 'ANSWER_TYPE_CONFLICT'), true);
+  assert.equal(hasCode(r, 'INVALID_TYPE'), true);
+});
+
+test('rejects malformed HTTPS URLs and duplicate asset references', () => {
+  const p = clone(fixture); p.assets.fig1.src = 'https://'; p.questions[1].assets = ['fig1', 'fig1'];
+  const r = validator.validate(p);
+  assert.equal(hasCode(r, 'UNSAFE_ASSET_URL'), true);
+  assert.equal(hasCode(r, 'DUPLICATE_ASSET'), true);
+});
