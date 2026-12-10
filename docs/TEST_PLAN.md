@@ -80,14 +80,6 @@
 
 The multiple-select formula is frozen in `TECHNICAL_SPEC.md`: exact match earns `correct`; otherwise partial credit is `partialPerCorrect × correct selections` (capped at `correct`) plus a negative penalty based on `wrongMode` (`flat` once or `perOption` per incorrect selection). Blank is zero. Omitted partial credit defaults to zero; omitted wrong mode defaults to `perOption`.
 
-The scoring specification must explicitly decide:
-- Whether partial credit is awarded only when no incorrect option is selected, or whether mixed selections can receive partial credit.
-- Whether `wrongMode: flat` applies one penalty per question or a penalty once per wrong selected option.
-- Whether `wrongMode: perOption` multiplies the penalty by the number of incorrect selected options.
-- Whether a fully correct multi-select response receives `correct` only, or `correct` plus partial awards.
-- Whether any lower bound (for example zero) applies to a question's score.
-- How decimal partial marks are rounded, if at all.
-
 The scoring tests must cover:
 
 | ID | Response case | Expected result |
