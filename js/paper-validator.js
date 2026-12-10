@@ -15,7 +15,10 @@
   function safeAssetSource(src) {
     if (!isString(src)) return false;
     var s = src.trim();
-    if (/^(https:\/\/)/i.test(s)) return true;
+    if (/^https:\/\//i.test(s)) {
+      try { var remote = new URL(s); return remote.protocol === "https:" && !!remote.hostname && !remote.username && !remote.password; }
+      catch (_) { return false; }
+    }
     if (/^(\.\/|\/)?assets\/[a-zA-Z0-9_./-]+$/.test(s) && !s.split("/").some(function (p) { return p === ".."; })) return true;
     if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(s)) return true;
     if (/^data:image\/svg\+xml(?:;charset=utf-8)?,/i.test(s)) {
@@ -100,6 +103,7 @@
       if (!isString(q.section) || !own(sectionMap, q.section)) err(path + ".section", "Must reference an existing section ID.", "UNKNOWN_SECTION");
       else sectionCounts[q.section]++;
       if (TYPES.indexOf(q.type) < 0) { err(path + ".type", "Unsupported question type.", "UNKNOWN_QUESTION_TYPE"); return; }
+      if (["single", "multiple", "numerical"].indexOf(q.type) >= 0 && q.answerType !== undefined && q.answerType !== q.type) err(path + ".answerType", "For this question type, answerType must match type.", "ANSWER_TYPE_CONFLICT");
       var kind = answerKind(q);
       if (KINDS.indexOf(kind) < 0) err(path + ".answerType", "Must be single, multiple or numerical.", "INVALID_ANSWER_TYPE");
       if (q.type !== "assertion" && !isString(q.statement)) err(path + ".statement", "A non-empty statement is required.", "REQUIRED_STRING");
@@ -119,8 +123,12 @@
       });
       if (q.assets !== undefined) {
         if (!Array.isArray(q.assets) || !q.assets.every(isString)) err(path + ".assets", "Must be an array of asset IDs.", "INVALID_ASSET_LIST");
-        else q.assets.forEach(function (id) { if (!own(assets, id)) err(path + ".assets", "References missing asset '" + id + "'.", "MISSING_ASSET"); });
+        else {
+          var assetSeen = Object.create(null);
+          q.assets.forEach(function (id) { if (!own(assets, id)) err(path + ".assets", "References missing asset '" + id + "'.", "MISSING_ASSET"); if (own(assetSeen, id)) err(path + ".assets", "Contains duplicate asset ID '" + id + "'.", "DUPLICATE_ASSET"); assetSeen[id] = true; });
+        }
       }
+      if (q.solution !== undefined && q.solution !== null && typeof q.solution !== "string") err(path + ".solution", "Solution must be a string or null.", "INVALID_TYPE");
       if (kind === "numerical") {
         if (!isFiniteNumber(q.answer)) err(path + ".answer", "Numerical answer must be a finite number.", "INVALID_ANSWER");
         if (q.options !== undefined) err(path + ".options", "Numerical questions cannot define options.", "UNEXPECTED_OPTIONS");
