@@ -54,7 +54,7 @@ footer .sp{flex:1}
 .rv.c{border-left-color:#3a9d4b}.rv.p{border-left-color:#d99b24}.rv.w{border-left-color:#d9473a}.rv.u{border-left-color:#9aa3af}
 .sol{background:#f3f5f8;border-radius:4px;padding:8px 10px;margin-top:8px}
 .muted{color:#596579;font-size:14px;margin-top:5px}.passage{padding:12px;border-left:3px solid #7893b8;background:#f5f8fc;margin:0 0 14px}.mt{margin:10px 0;border-collapse:collapse}.mt th,.mt td{border:1px solid #cbd3de;padding:7px 9px}
-.big{font-size:34px;font-weight:700}
+.assertion-block{border:1px solid #cbd3de;border-radius:5px;padding:12px;margin:12px 0;background:#fafbfd}.assertion-block p{margin:4px 0}.matrix-wrap{overflow-x:auto}.matrix-interactive{min-width:520px}.matrix-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.matrix-choice{display:flex;align-items:flex-start;gap:6px;padding:6px;border:1px solid #d7dee8;border-radius:4px}.matrix-choice input{margin-top:4px}.matrix-choice:has(input:checked){background:#e9f1fb;border-color:#1d4f91}.big{font-size:34px;font-weight:700}
 @media(max-width:800px){
  #pbtn{display:block}
  #pal{position:fixed;top:0;bottom:0;right:0;width:82%;max-width:300px;transform:translateX(100%);transition:transform .2s;z-index:5;box-shadow:-4px 0 14px rgba(0,0,0,.25)}
@@ -85,7 +85,7 @@ footer .sp{flex:1}
   <button onclick="markNext()">Mark for review &amp; next</button>
   <button onclick="clearAns()">Clear response</button>
   <span class="sp"></span>
-  <button onclick="prev()">Previous</button>
+  <button id="prevBtn" type="button" onclick="prev()">Previous</button>
   <button class="pri" onclick="saveNext()">Save &amp; next</button>
  </footer>
 </div>
@@ -97,6 +97,8 @@ footer .sp{flex:1}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script src="js/paper-validator.js"></script>
 <script src="js/paper-engine.js"></script>
+<script src="js/question-renderer.js"></script>
+<script src="js/navigation-policy.js"></script>
 <script src="js/scoring-engine.js"></script>
 <script>
 /* ---------- Sample test (used when no test.json is found) ----------
@@ -128,7 +130,7 @@ var SAMPLE = {
 
 /* ---------- State ---------- */
 var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false;
-var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Integer answer" };
+var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Numerical answer", matrix:"Matrix match" };
 function $(id){ return document.getElementById(id); }
 function sign(n){ return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); }
 function math(el){ if (typeof renderMathInElement === "function") { try { renderMathInElement(el, { delimiters:[{left:"$",right:"$",display:false}], throwOnError:false }); } catch(e){} } }
@@ -159,7 +161,7 @@ function init(t){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
   });
   var rows = "";
-  ["mcq","multi","integer"].forEach(function(k){
+  ["mcq","multi","integer","matrix"].forEach(function(k){
     var qs = Q.filter(function(q){ return q.type === k; });
     if (qs.length) {
       var schemes = qs.map(function(q){ return q.mk || T.marking[k]; });
@@ -193,7 +195,7 @@ function tick(){
   $("clock").textContent = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   if (left === 0) finish();
 }
-function has(i){ var a = A[i]; return a !== null && !(Array.isArray(a) && !a.length); }
+function has(i){ var a = A[i]; if (a === null || a === undefined || a === "") return false; if (Q[i] && Q[i].type === "matrix") return Array.isArray(a) && a.some(function (row) { return Array.isArray(row) && row.length > 0; }); return !(Array.isArray(a) && !a.length); }
 function status(i){
   if (!V[i]) return "nv";
   if (M[i]) return has(i) ? "amr" : "mr";
@@ -202,30 +204,31 @@ function status(i){
 function render(){
   var q = Q[cur], sec = T.sections[q.s], mk = q.mk || T.marking[q.type];
   var tabs = "";
-  T.sections.forEach(function(s, si){ tabs += '<button class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ')">' + esc(s.name) + '</button>'; });
+  T.sections.forEach(function(s, si){ var blocked = T.nav && T.nav.free === false && si !== q.s; tabs += '<button type="button" aria-label="Go to ' + esc(s.name) + ' section" ' + (blocked ? 'disabled ' : '') + 'class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ')">' + esc(s.name) + '</button>'; });
   $("tabs").innerHTML = tabs;
+  $("prevBtn").disabled = !!(T.nav && T.nav.revisit === false);
 
-  var h = '<div class="qh"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + TYPE[q.type] + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
-  h += '<div class="qt">' + q.q + '</div>';
-  if (q.type === "integer") {
-    h += '<input id="num" type="text" inputmode="decimal" autocomplete="off" placeholder="Type your answer" value="' + (A[cur] === null ? "" : A[cur]) + '" oninput="setNum(this.value)">';
-  } else {
-    q.opts.forEach(function(o, k){
-      var on = q.type === "mcq" ? A[cur] === k : (A[cur] || []).indexOf(k) > -1;
-      h += '<label class="opt' + (on ? " sel" : "") + '"><input type="' + (q.type === "mcq" ? "radio" : "checkbox") + '" name="o"' + (on ? " checked" : "") + ' onchange="pick(' + k + ')"><span>(' + String.fromCharCode(65 + k) + ') ' + o + '</span></label>';
-    });
-  }
+  var h = '<div class="qh"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + (TYPE[q.type] || "Question") + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
+  h += QuestionRenderer.render(q, A[cur]);
   $("qbox").innerHTML = h; $("qbox").scrollTop = 0; math($("qbox"));
   renderPal();
 }
 function firstOf(si){ for (var i = 0; i < Q.length; i++) if (Q[i].s === si) return i; return 0; }
 function renderPal(){
   var s = Q[cur].s, g = "", cnt = { nv:0, na:0, ans:0, mr:0, amr:0 };
-  Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) g += '<button class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ')">' + (q.n + 1) + '</button>'; });
+  Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) { var blocked = T.nav && T.nav.revisit === false && (i < cur || (V[i] && i !== cur)); g += '<button type="button" aria-label="Question ' + (q.n + 1) + ', ' + status(i) + '" ' + (blocked ? 'disabled ' : '') + 'class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ')">' + (q.n + 1) + '</button>'; } });
   $("pal").innerHTML = '<h2>' + esc(T.sections[s].name) + '</h2><div class="grid">' + g + '</div><div class="legend">' +
     '<div><span class="key ans">' + cnt.ans + '</span>Answered</div><div><span class="key na">' + cnt.na + '</span>Not answered</div>' +
     '<div><span class="key nv">' + cnt.nv + '</span>Not visited</div><div><span class="key mr">' + cnt.mr + '</span>Marked for review</div>' +
     '<div><span class="key amr">' + cnt.amr + '</span>Answered and marked</div></div>';
+}
+function pickMatrix(row, column){
+  var q = Q[cur]; if (q.type !== "matrix") return;
+  if (!Array.isArray(A[cur])) A[cur] = q.matrix.left.map(function () { return []; });
+  var values = A[cur][row] || [], at = values.indexOf(column);
+  if (at >= 0) values.splice(at, 1); else values.push(column);
+  A[cur][row] = values.sort(function (a,b) { return a-b; });
+  renderPal();
 }
 function pick(k){
   var q = Q[cur];
@@ -239,11 +242,14 @@ function pick(k){
   renderPal();
 }
 function setNum(v){ v = v.trim(); A[cur] = v === "" ? null : v; renderPal(); }
-function go(i){ cur = i; V[i] = true; $("pal").className = ""; render(); }
+function go(i){
+  if (!NavigationPolicy.canNavigate(cur, i, V, Q.map(function (question) { return question.s; }), T.nav)) return;
+  cur = i; V[i] = true; $("pal").className = ""; render();
+}
 function saveNext(){ M[cur] = false; next(); }
 function markNext(){ M[cur] = true; next(); }
 function next(){ if (cur < Q.length - 1) go(cur + 1); else render(); }
-function prev(){ if (cur > 0) go(cur - 1); }
+function prev(){ if (cur > 0 && !(T.nav && T.nav.revisit === false)) go(cur - 1); }
 function clearAns(){ A[cur] = null; M[cur] = false; render(); }
 function togglePal(){ var p = $("pal"); p.className = p.className ? "" : "open"; }
 
@@ -262,6 +268,7 @@ function show(q, a){
   if (a === null || a === undefined || (Array.isArray(a) && !a.length)) return "Not attempted";
   if (q.type === "mcq") return "(" + String.fromCharCode(65 + a) + ")";
   if (q.type === "multi") return a.map(function(k){ return "(" + String.fromCharCode(65 + k) + ")"; }).join(", ");
+  if (q.type === "matrix") return a.map(function(row,ri){ return String.fromCharCode(65+ri) + "→" + (row || []).map(function(k){ return String.fromCharCode(65+k); }).join("+"); }).join("; ");
   return a;
 }
 function finish(){
@@ -275,7 +282,10 @@ function finish(){
     var r = report.questions[i];
     var label = r.status === "c" ? "Correct" : r.status === "p" ? "Partially correct" : r.status === "w" ? "Wrong" : "Not attempted";
     rv += '<div class="box rv ' + r.status + '"><b>' + esc(T.sections[q.s].name) + ', Question ' + (q.n + 1) + '</b> (' + label + ', ' + (r.marks > 0 ? "+" : r.marks < 0 ? "−" : "") + Math.abs(r.marks) + ')' +
+      (q.passage ? '<div class="passage"><b>Passage</b><div>' + q.passage + '</div></div>' : "") +
+      (q.assertion ? '<div class="assertion-block"><b>Assertion (A):</b> ' + q.assertion.assertion + '<br><b>Reason (R):</b> ' + q.assertion.reason + '</div>' : "") +
       '<div class="qt" style="margin-top:8px">' + q.q + '</div>' +
+      (q.matrix ? '<table class="mt"><tbody>' + q.matrix.left.map(function(v,ri){ return '<tr><th>' + v + '</th><td>' + q.matrix.right.map(function(r,ci){ return (A[i] && A[i][ri] && A[i][ri].indexOf(ci)>=0 ? '<b>' : '') + '(' + String.fromCharCode(65+ci) + ') ' + r + (A[i] && A[i][ri] && A[i][ri].indexOf(ci)>=0 ? '</b>' : ''); }).join('<br>') + '</td></tr>'; }).join('') + '</tbody></table>' : "") +
       (q.opts ? '<div>' + q.opts.map(function(o, k){ return "(" + String.fromCharCode(65 + k) + ") " + o; }).join("<br>") + '</div>' : "") +
       '<p>Your answer: ' + esc(show(q, A[i])) + '<br>Correct answer: ' + esc(show(q, q.ans)) + '</p>' +
       (q.sol ? '<div class="sol"><b>Solution:</b> ' + q.sol + '</div>' : "") + '</div>';

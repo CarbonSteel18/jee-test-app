@@ -84,3 +84,27 @@ test('partial multiple-select response is identified separately from fully corre
   const r=scoring.evaluateQuestion(q('multi',[0,1,2],{c:4,w:-2,p:1,wm:'flat'}),[0]);
   assert.equal(r.status,'p'); assert.equal(r.marks,1);
 });
+
+test('matrix match awards full marks for every exact row match', () => {
+  const item=q('matrix',[[0],[1,2],[3]],{c:4,w:-1,p:1,wm:'perOption'});
+  const response=[[0],[2,1],[3]];
+  const r=scoring.evaluateQuestion(item,response);
+  assert.equal(r.status,'c'); assert.equal(r.marks,4); assert.equal(r.correctSelections,4);
+});
+test('matrix match awards row-wise partial credit and penalizes incorrect selections', () => {
+  const item=q('matrix',[[0],[1,2],[3]],{c:4,w:-1,p:1,wm:'perOption'});
+  const r=scoring.evaluateQuestion(item,[[0],[1,4],[]]);
+  assert.equal(r.status,'p'); assert.equal(r.marks,1); // two correct matches minus one incorrect match
+  assert.equal(r.correctSelections,2); assert.equal(r.incorrectSelections,1);
+});
+test('matrix match does not penalize unanswered rows and treats an empty matrix as unattempted', () => {
+  const item=q('matrix',[[0],[1]],{c:4,w:-1,p:2,wm:'flat'});
+  const blank=scoring.evaluateQuestion(item,[[],[]]);
+  const partial=scoring.evaluateQuestion(item,[[0],[]]);
+  assert.equal(blank.status,'u'); assert.equal(blank.marks,0);
+  assert.equal(partial.status,'p'); assert.equal(partial.marks,2);
+});
+test('matrix match caps partial accumulation at the full question award', () => {
+  const item=q('matrix',[[0,1],[1,2]],{c:4,w:0,p:3,wm:'flat'});
+  assert.equal(scoring.evaluateQuestion(item,[[0,1],[1,2]]).marks,4);
+});

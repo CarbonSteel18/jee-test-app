@@ -12,6 +12,7 @@
     if (q.type === "single" || q.type === "multiple" || q.type === "numerical") return q.type;
     return q.answerType || "single";
   }
+  function optionIndex(key) { return typeof key === "string" && /^[A-Z]$/.test(key) ? key.charCodeAt(0) - 65 : -1; }
   function safeAssetSource(src) {
     if (!isString(src)) return false;
     var s = src.trim();
@@ -93,6 +94,14 @@
       }
     });
 
+    var passages = paper.passages === undefined ? {} : paper.passages;
+    if (!isObject(passages)) { err("passages", "Passages must be an object keyed by passage ID.", "INVALID_PASSAGES"); passages = {}; }
+    Object.keys(passages).forEach(function (id) {
+      if (!/^[\w-]+$/.test(id)) err("passages." + id, "Passage IDs may contain only letters, digits, underscores and hyphens.", "INVALID_PASSAGE_ID");
+      if (!isObject(passages[id]) || !isString(passages[id].text)) err("passages." + id, "Passage must be an object with non-empty text.", "INVALID_PASSAGE");
+      else { var passageAssetRe = /\{\{([\w-]+)\}\}/g, passageAssetMatch; while ((passageAssetMatch = passageAssetRe.exec(passages[id].text))) if (!own(assets, passageAssetMatch[1])) err("passages." + id + ".text", "References missing asset '" + passageAssetMatch[1] + "'.", "MISSING_ASSET"); }
+    });
+
     var questions = paper.questions, ids = Object.create(null), maxMarks = 0;
     if (!Array.isArray(questions) || !questions.length) { err("questions", "At least one question is required.", "REQUIRED_ARRAY"); questions = []; }
     questions.forEach(function (q, i) {
@@ -111,9 +120,20 @@
         if (!isString(q.assertion)) err(path + ".assertion", "Assertion text is required.");
         if (!isString(q.reason)) err(path + ".reason", "Reason text is required.");
       }
-      if (q.type === "comprehension" && !isString(q.passage)) err(path + ".passage", "Comprehension passage is required.");
+      if (q.type === "comprehension") {
+        if (!isString(q.passage) && !isString(q.passageRef)) err(path + ".passage", "Comprehension requires passage text or a passageRef.");
+        if (isString(q.passageRef) && (!own(passages, q.passageRef) || !isObject(passages[q.passageRef]) || !isString(passages[q.passageRef].text))) err(path + ".passageRef", "Must reference an existing passage with non-empty text.", "UNKNOWN_PASSAGE");
+      }
       if (q.type === "matrix") {
-        if (!isObject(q.matrix) || !Array.isArray(q.matrix.left) || !q.matrix.left.length || !Array.isArray(q.matrix.right) || !q.matrix.right.length || !q.matrix.left.every(isString) || !q.matrix.right.every(isString)) err(path + ".matrix", "Matrix requires non-empty left and right arrays of strings.", "INVALID_MATRIX");
+        if (!isObject(q.matrix) || !Array.isArray(q.matrix.left) || !q.matrix.left.length || !Array.isArray(q.matrix.right) || !q.matrix.right.length || !q.matrix.left.every(isString) || !q.matrix.right.every(isString)) {
+          err(path + ".matrix", "Matrix requires non-empty left and right arrays of strings.", "INVALID_MATRIX");
+        } else if (q.matrix.answer !== undefined) {
+          if (!Array.isArray(q.matrix.answer) || q.matrix.answer.length !== q.matrix.left.length) err(path + ".matrix.answer", "Provide one correct-match array for every left-side row.", "INVALID_MATRIX_ANSWER");
+          else q.matrix.answer.forEach(function (row, ri) {
+            if (!Array.isArray(row) || !row.length) err(path + ".matrix.answer[" + ri + "]", "Every row must have at least one correct right-side match.", "INVALID_MATRIX_ANSWER");
+            else { var rowSeen = Object.create(null); row.forEach(function (key) { var ix = optionIndex(key); if (ix < 0 || ix >= q.matrix.right.length) err(path + ".matrix.answer[" + ri + "]", "Contains a right-side key outside the matrix.", "INVALID_MATRIX_ANSWER"); if (own(rowSeen, key)) err(path + ".matrix.answer[" + ri + "]", "Contains a duplicate right-side key.", "DUPLICATE_ANSWER"); rowSeen[key] = true; }); }
+          });
+        }
       }
       ["statement", "passage", "assertion", "reason", "solution"].forEach(function (field) {
         if (typeof q[field] === "string") {
@@ -129,13 +149,16 @@
         }
       }
       if (q.solution !== undefined && q.solution !== null && typeof q.solution !== "string") err(path + ".solution", "Solution must be a string or null.", "INVALID_TYPE");
-      if (kind === "numerical") {
+      if (q.type === "matrix" && Array.isArray(q.matrix && q.matrix.answer)) {
+        if (q.options !== undefined || q.answer !== undefined) err(path, "Interactive matrix questions use matrix.answer and cannot define options or a top-level answer.", "UNEXPECTED_MATRIX_FIELDS");
+        if (kind !== "multiple") err(path + ".answerType", "Interactive matrix questions must declare answerType 'multiple'.", "INVALID_ANSWER_TYPE");
+        if (!isObject(q.marking) || !isFiniteNumber(q.marking.partialPerCorrect) || q.marking.partialPerCorrect <= 0) err(path + ".marking.partialPerCorrect", "Interactive matrix questions require a positive partialPerCorrect value.", "MATRIX_PARTIAL_REQUIRED");
+      } else if (kind === "numerical") {
         if (!isFiniteNumber(q.answer)) err(path + ".answer", "Numerical answer must be a finite number.", "INVALID_ANSWER");
         if (q.options !== undefined) err(path + ".options", "Numerical questions cannot define options.", "UNEXPECTED_OPTIONS");
         if (q.tolerance !== undefined && (!isFiniteNumber(q.tolerance) || q.tolerance < 0)) err(path + ".tolerance", "Tolerance must be a finite non-negative number.", "INVALID_TOLERANCE");
-      } else {
+      } else if (!(q.type === "matrix" && Array.isArray(q.matrix && q.matrix.answer))) {
         if (!Array.isArray(q.options) || q.options.length < 2 || !q.options.every(isString)) err(path + ".options", "At least two non-empty text options are required.", "INVALID_OPTIONS");
-        function optionIndex(key) { return typeof key === "string" && /^[A-Z]$/.test(key) ? key.charCodeAt(0) - 65 : -1; }
         if (kind === "single") {
           var ai = optionIndex(q.answer);
           if (ai < 0 || !Array.isArray(q.options) || ai >= q.options.length) err(path + ".answer", "Single answer must be a valid option key such as A or B.", "INVALID_ANSWER");

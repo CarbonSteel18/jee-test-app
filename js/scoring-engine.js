@@ -24,6 +24,25 @@
       var singleCorrect = response === q.ans;
       return result(singleCorrect ? "c" : "w", singleCorrect ? mk.c : mk.w, mk.c, singleCorrect ? 1 : 0, singleCorrect ? 0 : 1, true);
     }
+    if (q.type === "matrix") {
+      if (!Array.isArray(response) || !Array.isArray(q.ans) || response.length !== q.ans.length)
+        throw new Error("Matrix response and answer must contain one selection array per row.");
+      var matrixCorrect = 0, matrixWrong = 0, matrixAttempted = false;
+      q.ans.forEach(function (correctRow, rowIndex) {
+        var selectedRow = Array.isArray(response[rowIndex]) ? Array.from(new Set(response[rowIndex])) : [];
+        var correctSet = Array.from(new Set(correctRow));
+        if (selectedRow.length) matrixAttempted = true;
+        matrixCorrect += selectedRow.filter(function (x) { return correctSet.indexOf(x) >= 0; }).length;
+        matrixWrong += selectedRow.filter(function (x) { return correctSet.indexOf(x) < 0; }).length;
+      });
+      if (!matrixAttempted) return result("u", 0, mk.c, 0, 0, false);
+      var matrixExact = matrixWrong === 0 && matrixCorrect === q.ans.reduce(function (n, row) { return n + row.length; }, 0);
+      if (matrixExact) return result("c", mk.c, mk.c, matrixCorrect, 0, true);
+      var matrixPartial = Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
+      var matrixPenaltyCount = matrixWrong === 0 ? 0 : (mk.wm === "flat" ? 1 : matrixWrong);
+      var matrixMarks = round(matrixPartial + mk.w * matrixPenaltyCount);
+      return result(matrixMarks > 0 ? "p" : "w", matrixMarks, mk.c, matrixCorrect, matrixWrong, true);
+    }
     if (q.type === "multi") {
       if (!Array.isArray(response) || !Array.isArray(q.ans)) throw new Error("Multiple-select response and answer must be arrays.");
       var selected = Array.from(new Set(response));
@@ -40,7 +59,7 @@
     }
     if (q.type === "integer") {
       var raw = typeof response === "number" ? String(response) : String(response).trim();
-      if (!/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(raw))
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))
         return result("w", mk.w, mk.c, 0, 1, true);
       var numeric = Number(raw);
       if (!Number.isFinite(numeric)) return result("w", mk.w, mk.c, 0, 1, true);

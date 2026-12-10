@@ -85,6 +85,7 @@ The supplied JSON format is the starting point, not yet a frozen schema.
 - `sections`: ordered sections with stable IDs, names, subjects, declared question counts and optional section marking overrides.
 - `questions`: ordered question records with stable IDs, section references, chapter/topic, type, statement, answer/options, solution, optional tolerance and marking override.
 - `assets`: named image/diagram assets referenced by question content.
+- `passages` (optional): shared passage records keyed by stable passage ID; comprehension questions can link through `passageRef` rather than duplicating passage text.
 
 Unknown schema versions must fail with a clear message. Unknown fields should be handled deliberately (documented extension policy), not accidentally discarded.
 
@@ -289,3 +290,15 @@ Test the scoring model with a hand-calculated truth table before integrating it 
 - Do not delete or replace the legacy sample until regression tests prove parity.
 - For each phase, report changed files, tests run, test outcomes, known limitations and next-phase prerequisites.
 - Do not claim a test passed unless it was actually executed.
+
+
+## 11. Phase 4 renderer and navigation contract
+
+- `js/question-renderer.js` owns question-body rendering. The app shell owns navigation, timing, answer state and submission.
+- Single-choice, multiple-select and numerical questions use their native response controls. Diagram questions use the declared `answerType` while preserving their referenced assets and alt text.
+- Assertion–reason questions retain separate `assertion` and `reason` fields and render them as separately labelled blocks.
+- Comprehension questions may carry legacy inline `passage` text or reference a shared `passages.<id>.text` record using `passageRef`. Multiple questions may reference the same passage ID.
+- Interactive matrix questions use `type: "matrix"`, `answerType: "multiple"`, `matrix.left`, `matrix.right`, and `matrix.answer` (one array of right-side option keys per left-side row). Legacy table-plus-options matrix questions remain supported as single-choice questions.
+- Matrix marking uses the question's `correct`, `wrong`, `partialPerCorrect`, and `wrongMode` values. Each correct selected pair earns `partialPerCorrect`; each incorrect selected pair applies the configured flat or per-option penalty; unanswered rows are not penalized; total marks are capped at `correct`; an exact complete match earns the full `correct` award. A matrix with no selected matches is unattempted.
+- `freeSectionNavigation: false` disables direct section jumps while preserving sequential progression. `revisitQuestions: false` prevents backward navigation and reopening previously visited questions.
+- Native radio, checkbox and button controls must remain keyboard operable and expose accessible labels. Matrix rows use row headers and each match checkbox has a descriptive accessible label.
