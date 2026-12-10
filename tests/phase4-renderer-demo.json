@@ -29,7 +29,7 @@
   ],
   "passages": {
     "passage-01": {
-      "text": "A particle moves along a straight line. Its position is described by a time-dependent function. Use the stated information to answer both linked questions."
+      "text": "A solution is prepared by dissolving 0.20 mol of a non-electrolyte solute in enough water to make 1.0 L of solution. Use this information to answer both linked questions."
     }
   },
   "questions": [
@@ -67,10 +67,10 @@
       "type": "comprehension",
       "answerType": "single",
       "passageRef": "passage-01",
-      "statement": "If x(t) = 3t², what is the position at t = 2 s?",
-      "options": ["6", "12", "9", "3"],
+      "statement": "What is the molarity of the prepared solution?",
+      "options": ["0.10 mol L⁻¹", "0.20 mol L⁻¹", "0.40 mol L⁻¹", "2.0 mol L⁻¹"],
       "answer": "B",
-      "solution": "x(2) = 3 × 2² = 12."
+      "solution": "Molarity = amount of solute / volume of solution = 0.20 mol / 1.0 L = 0.20 mol L⁻¹."
     },
     {
       "id": "CHE-COMP-02",
@@ -78,10 +78,10 @@
       "type": "comprehension",
       "answerType": "single",
       "passageRef": "passage-01",
-      "statement": "For x(t) = 3t², what is the velocity at t = 2 s?",
-      "options": ["12", "6", "3", "9"],
-      "answer": "A",
-      "solution": "v(t) = dx/dt = 6t, so v(2) = 12."
+      "statement": "How many moles of solute are present in 250 mL of this solution?",
+      "options": ["0.025 mol", "0.050 mol", "0.10 mol", "0.20 mol"],
+      "answer": "B",
+      "solution": "n = M × V = 0.20 mol L⁻¹ × 0.250 L = 0.050 mol."
     },
     {
       "id": "MAT-NUM-01",
