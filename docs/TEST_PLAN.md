@@ -1,6 +1,6 @@
 # JEE Test App — Verification and Acceptance Test Plan
 
-**Applies to:** Technical specification through Phase 4
+**Applies to:** Technical specification through Phase 5
 
 **Status:** Living verification and acceptance plan
 
@@ -10,7 +10,27 @@
 
 The automated suite includes regression checks for benign restricted SVG assets, obvious localhost/private-network asset URLs, oversized interactive matrices, raw and normalized assertion/reason renderer inputs, renderer text sanitization, matrix header scope, and zero-credit correct-only partial responses.
 
-The extracted application shell has source-contract tests, but still requires browser-level integration tests for end-to-end navigation, mark-for-review, section switching, answer restoration and submission. Node.js unit tests do not constitute screen-reader or responsive-device acceptance evidence.
+The extracted application shell and local import parser have Node.js source/unit tests, but still require browser-level integration tests for end-to-end navigation, mark-for-review, section switching, answer restoration and submission. Node.js unit tests do not constitute screen-reader or responsive-device acceptance evidence.
+
+## Phase 5 — Local paper import and preflight matrix
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| IMP-001 | Import valid version-1 JSON | Canonical parser accepts it and opens a pre-start preview |
+| IMP-002 | Import malformed JSON | File-level syntax error; no Start action |
+| IMP-003 | Import unsupported schema version | Schema path and validation message shown; no Start action |
+| IMP-004 | Import JSON larger than 5 MiB | Rejected before JSON parsing |
+| IMP-005 | Import file without `.json` extension | Rejected with file-type guidance |
+| IMP-006 | Import valid paper with multiple sections | Preview lists each section's question count and maximum marks |
+| IMP-007 | Preview total marks and duration | Totals agree with validated paper metadata and resolved marking |
+| IMP-008 | Paper contains validator warnings | Warnings are visible before start |
+| IMP-009 | Paper uses accepted HTTPS or embedded image assets | Asset source follows existing validator policy |
+| IMP-010 | Paper references `assets/` path | Path is documented as website-root-relative, not selected-file-relative |
+| IMP-011 | Paper references arbitrary local filesystem path | Validator rejects it |
+| IMP-012 | Import a paper then reload | Imported paper is discarded; no remote persistence exists |
+| IMP-013 | Import a paper | No upload request or repository/application file write occurs |
+| IMP-014 | Import fails, then choose a valid file | Error state recovers to the valid paper preview |
+| IMP-015 | Existing sample and `?t=` hosted-paper flows | Both remain functional |
 
 ## 1. Test layers
 

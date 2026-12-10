@@ -28,6 +28,6 @@ node --test tests/*.test.js
 
 ## Current capabilities
 
-The current implementation includes strict paper loading and semantic validation, question-level marking inheritance, per-question numerical tolerance, multiple-select partial credit, interactive matrix matching, assertion–reason rendering, shared comprehension passages, and configurable navigation/revisit policies.
+The current implementation includes strict paper loading and semantic validation, local JSON import with preflight preview (5 MiB limit), question-level marking inheritance, per-question numerical tolerance, multiple-select partial credit, interactive matrix matching, assertion–reason rendering, shared comprehension passages, and configurable navigation/revisit policies.
 
-The application lifecycle and UI orchestration are in `js/app.js`, with navigation rules isolated in `js/navigation-policy.js`. The application controller still needs full browser-level integration coverage; Node.js source-contract tests are not a substitute for end-to-end browser tests. Browser accessibility and responsive-layout checks must be recorded separately from the Node.js unit-test results.
+The application lifecycle and UI orchestration are in `js/app.js`, with navigation rules isolated in `js/navigation-policy.js`. Local imports are browser-local and ephemeral; supported asset paths and limits are documented in `docs/TECHNICAL_SPEC.md`. The application controller still needs full browser-level integration coverage; Node.js source-contract tests are not a substitute for end-to-end browser tests. Browser accessibility and responsive-layout checks must be recorded separately from the Node.js unit-test results.
