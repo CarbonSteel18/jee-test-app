@@ -113,3 +113,8 @@ test('validates the structural schema file as JSON', () => {
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
   assert.equal(schema.properties.schemaVersion.const, 1);
 });
+
+test('repository load path contains the documented example paper', () => {
+  const loadable = JSON.parse(fs.readFileSync(path.join(__dirname, 'example-paper.json'), 'utf8'));
+  assert.equal(engine.parse(loadable).ok, true);
+});
