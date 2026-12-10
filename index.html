@@ -53,6 +53,7 @@ footer .sp{flex:1}
 .rv{border-left:5px solid #aab;}
 .rv.c{border-left-color:#3a9d4b}.rv.w{border-left-color:#d9473a}.rv.u{border-left-color:#9aa3af}
 .sol{background:#f3f5f8;border-radius:4px;padding:8px 10px;margin-top:8px}
+.muted{color:#596579;font-size:14px;margin-top:5px}.passage{padding:12px;border-left:3px solid #7893b8;background:#f5f8fc;margin:0 0 14px}.mt{margin:10px 0;border-collapse:collapse}.mt th,.mt td{border:1px solid #cbd3de;padding:7px 9px}
 .big{font-size:34px;font-weight:700}
 @media(max-width:800px){
  #pbtn{display:block}
@@ -94,6 +95,8 @@ footer .sp{flex:1}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="js/paper-validator.js"></script>
+<script src="js/paper-engine.js"></script>
 <script>
 /* ---------- Sample test (used when no test.json is found) ----------
    type: "mcq" (one correct), "multi" (one or more correct), "integer"
@@ -130,24 +133,44 @@ function sign(n){ return (n > 0 ? "+" : "−") + Math.abs(n); }
 function math(el){ if (typeof renderMathInElement === "function") { try { renderMathInElement(el, { delimiters:[{left:"$",right:"$",display:false}], throwOnError:false }); } catch(e){} } }
 
 /* ---------- Load ---------- */
+function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function showLoadError(title, details){
+  $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
+  $("intro").innerHTML = '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';
+}
 function load(){
   var p = new URLSearchParams(location.search).get("t");
-  var f = (p && /^[\w\-]+\.json$/.test(p)) ? "tests/" + p : "test.json";
-  fetch(f).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-    .then(init).catch(function(){ init(SAMPLE); });
+  if (!p) { init(SAMPLE); return; }
+  if (!/^[\w-]+\.json$/.test(p)) { showLoadError("The paper filename is invalid.", ["Use a filename containing only letters, numbers, underscores or hyphens, ending in .json."]); return; }
+  fetch("tests/" + encodeURIComponent(p), { cache:"no-store" })
+    .then(function(r){ if (!r.ok) throw new Error("Paper request failed (HTTP " + r.status + ")."); return r.text(); })
+    .then(function(raw){
+      var paper; try { paper = JSON.parse(raw); } catch (e) { throw new Error("The selected file is not valid JSON."); }
+      var result = PaperEngine.parse(paper);
+      if (!result.ok) { showLoadError("The paper failed validation.", result.errors.map(function(e){ return e.path + ": " + e.message; })); return; }
+      init(result.test);
+    })
+    .catch(function(e){ showLoadError(e && e.message ? e.message : "An unexpected loading error occurred.", ["The application did not substitute the sample paper."]); });
 }
 function init(t){
   T = t; Q = [];
   T.sections.forEach(function(s, si){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
   });
-  var mk = T.marking, rows = "";
+  var rows = "";
   ["mcq","multi","integer"].forEach(function(k){
-    if (Q.some(function(q){ return q.type === k; }))
-      rows += "<tr><td>" + TYPE[k] + "</td><td>" + sign(mk[k].c) + " for correct, " + sign(mk[k].w) + " for wrong" + (k === "multi" ? " (per wrong option)" : "") + ", 0 if not attempted</td></tr>";
+    var qs = Q.filter(function(q){ return q.type === k; });
+    if (qs.length) {
+      var schemes = qs.map(function(q){ return q.mk || T.marking[k]; });
+      var same = schemes.every(function(m){ return m && m.c === schemes[0].c && m.w === schemes[0].w; });
+      var detail = same ? sign(schemes[0].c) + " for correct, " + sign(schemes[0].w) + " for wrong" : "Question-specific marking applies";
+      rows += "<tr><td>" + TYPE[k] + "</td><td>" + detail + ", 0 if not attempted</td></tr>";
+    }
   });
+  var meta = T.meta || {};
+  var details = [meta.exam, meta.year, meta.session, meta.paperNumber].filter(function(x){ return x !== undefined && x !== null && x !== ""; }).map(esc).join(" · ");
   $("intro").innerHTML =
-    '<div class="box"><h1>' + T.title + '</h1><div>' + Q.length + ' questions in ' + T.duration + ' minutes. The test submits itself when the time ends.</div></div>' +
+    '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes. The test submits itself when the time ends.</div>' + (details ? '<div class="muted">' + details + '</div>' : "") + '</div>' +
     '<div class="box"><h2>Marking</h2><table>' + rows + '</table></div>' +
     '<div class="box"><h2>Question palette</h2>' +
     '<div class="legend"><div><span class="key nv">1</span>Not visited</div><div><span class="key na">2</span>Not answered</div><div><span class="key ans">3</span>Answered</div><div><span class="key mr">4</span>Marked for review</div><div><span class="key amr">5</span>Answered and marked for review</div></div></div>' +
@@ -175,12 +198,12 @@ function status(i){
   return has(i) ? "ans" : "na";
 }
 function render(){
-  var q = Q[cur], sec = T.sections[q.s], mk = T.marking[q.type];
+  var q = Q[cur], sec = T.sections[q.s], mk = q.mk || T.marking[q.type];
   var tabs = "";
-  T.sections.forEach(function(s, si){ tabs += '<button class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ')">' + s.name + '</button>'; });
+  T.sections.forEach(function(s, si){ tabs += '<button class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ')">' + esc(s.name) + '</button>'; });
   $("tabs").innerHTML = tabs;
 
-  var h = '<div class="qh"><span>' + sec.name + ', Question ' + (q.n + 1) + '</span><small>' + TYPE[q.type] + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
+  var h = '<div class="qh"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + TYPE[q.type] + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
   h += '<div class="qt">' + q.q + '</div>';
   if (q.type === "integer") {
     h += '<input id="num" type="text" inputmode="decimal" autocomplete="off" placeholder="Type your answer" value="' + (A[cur] === null ? "" : A[cur]) + '" oninput="setNum(this.value)">';
@@ -197,7 +220,7 @@ function firstOf(si){ for (var i = 0; i < Q.length; i++) if (Q[i].s === si) retu
 function renderPal(){
   var s = Q[cur].s, g = "", cnt = { nv:0, na:0, ans:0, mr:0, amr:0 };
   Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) g += '<button class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ')">' + (q.n + 1) + '</button>'; });
-  $("pal").innerHTML = '<h2>' + T.sections[s].name + '</h2><div class="grid">' + g + '</div><div class="legend">' +
+  $("pal").innerHTML = '<h2>' + esc(T.sections[s].name) + '</h2><div class="grid">' + g + '</div><div class="legend">' +
     '<div><span class="key ans">' + cnt.ans + '</span>Answered</div><div><span class="key na">' + cnt.na + '</span>Not answered</div>' +
     '<div><span class="key nv">' + cnt.nv + '</span>Not visited</div><div><span class="key mr">' + cnt.mr + '</span>Marked for review</div>' +
     '<div><span class="key amr">' + cnt.amr + '</span>Answered and marked</div></div>';
@@ -231,7 +254,7 @@ function askSubmit(){
   $("modal").hidden = false;
 }
 function score(i){
-  var q = Q[i], a = A[i], mk = T.marking[q.type];
+  var q = Q[i], a = A[i], mk = q.mk || T.marking[q.type];
   if (!has(i)) return { st:"u", m:0 };
   if (q.type === "mcq") return a === q.ans ? { st:"c", m:mk.c } : { st:"w", m:mk.w };
   if (q.type === "multi") {
@@ -239,7 +262,7 @@ function score(i){
     if (wrong > 0) return { st:"w", m:mk.w * wrong };
     return a.length === q.ans.length ? { st:"c", m:mk.c } : { st:"w", m:0 };
   }
-  return Math.abs(parseFloat(a) - q.ans) < 1e-6 ? { st:"c", m:mk.c } : { st:"w", m:mk.w };
+  return Math.abs(parseFloat(a) - q.ans) <= (q.tol === undefined ? 1e-6 : q.tol) ? { st:"c", m:mk.c } : { st:"w", m:mk.w };
 }
 function show(q, a){
   if (a === null || a === undefined || (Array.isArray(a) && !a.length)) return "Not attempted";
@@ -254,16 +277,16 @@ function finish(){
   var tot = 0, max = 0, sec = T.sections.map(function(s){ return { n:s.name, m:0, x:0, c:0, w:0, u:0 }; }), rv = "";
   Q.forEach(function(q, i){
     var r = score(i), o = sec[q.s];
-    tot += r.m; o.m += r.m; o.x += T.marking[q.type].c; max += T.marking[q.type].c; o[r.st]++;
+    tot += r.m; o.m += r.m; var qm = q.mk || T.marking[q.type]; o.x += qm.c; max += qm.c; o[r.st]++;
     var label = r.st === "c" ? "Correct" : r.st === "w" ? "Wrong" : "Not attempted";
     rv += '<div class="box rv ' + r.st + '"><b>' + T.sections[q.s].name + ', Question ' + (q.n + 1) + '</b> (' + label + ', ' + (r.m > 0 ? "+" : r.m < 0 ? "−" : "") + Math.abs(r.m) + ')' +
       '<div class="qt" style="margin-top:8px">' + q.q + '</div>' +
       (q.opts ? '<div>' + q.opts.map(function(o, k){ return "(" + String.fromCharCode(65 + k) + ") " + o; }).join("<br>") + '</div>' : "") +
-      '<p>Your answer: ' + show(q, A[i]) + '<br>Correct answer: ' + show(q, q.ans) + '</p>' +
+      '<p>Your answer: ' + esc(show(q, A[i])) + '<br>Correct answer: ' + esc(show(q, q.ans)) + '</p>' +
       (q.sol ? '<div class="sol"><b>Solution:</b> ' + q.sol + '</div>' : "") + '</div>';
   });
-  var rows = sec.map(function(o){ return "<tr><td>" + o.n + "</td><td>" + o.m + " / " + o.x + "</td><td>" + o.c + "</td><td>" + o.w + "</td><td>" + o.u + "</td></tr>"; }).join("");
-  $("result").innerHTML = '<div class="box"><h1>' + T.title + '</h1><div class="big">' + tot + ' / ' + max + '</div></div>' +
+  var rows = sec.map(function(o){ return "<tr><td>" + esc(o.n) + "</td><td>" + o.m + " / " + o.x + "</td><td>" + o.c + "</td><td>" + o.w + "</td><td>" + o.u + "</td></tr>"; }).join("");
+  $("result").innerHTML = '<div class="box"><h1>' + esc(T.title) + '</h1><div class="big">' + tot + ' / ' + max + '</div></div>' +
     '<div class="box"><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
     '<h2>Review</h2>' + rv + '<button class="pri" onclick="location.reload()">Back to start</button>';
   window.scrollTo(0, 0); math($("result"));
