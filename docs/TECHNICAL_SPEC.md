@@ -106,7 +106,17 @@ The schema must explicitly define:
 - `wrongMode`: `flat` or `perOption` where applicable.
 - `partialPerCorrect`: partial award rule for multi-select where enabled.
 
-The exact multiple-select formula must be documented and tested before implementation. Do not assume that a field name alone defines the formula. At minimum, test: exact match, missing correct choices only, one or more incorrect choices, mixed correct/incorrect selections, empty response, and flat versus per-option penalty. Scores must never exceed the question's maximum award unless the schema explicitly permits bonus marks.
+The multiple-select formula is frozen for schema version 1 as follows:
+
+1. An exact set match earns the full `correct` award.
+2. For a non-exact attempted response, provisional partial credit is `partialPerCorrect × number of correctly selected options`, capped at `correct`.
+3. Incorrect selections incur a penalty: `wrong` once when `wrongMode: "flat"`; or `wrong × incorrectSelectionCount` when `wrongMode: "perOption"`.
+4. The non-exact response score is partial credit plus the (zero or negative) penalty. A mixed response may therefore earn a positive partial score, zero, or a negative score.
+5. A blank response earns zero and is unattempted. No score is rounded beyond 10 decimal places for floating-point stability.
+
+The default when `partialPerCorrect` is omitted is zero. The default when `wrongMode` is omitted is `perOption`. These defaults preserve the legacy multiple-select behaviour when partial credit is not configured.
+
+Do not assume that a field name alone defines the formula. At minimum, test: exact match, missing correct choices only, one or more incorrect choices, mixed correct/incorrect selections, empty response, and flat versus per-option penalty. Scores must never exceed the question's maximum award unless the schema explicitly permits bonus marks.
 
 `metadata.totalMarks` is to mean the sum of maximum attainable marks across all questions after override resolution. It is not the sum of possible penalties or expected scores. This definition must be enforced and shown consistently.
 
