@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "metadata": {
+    "title": "Phase 4 Renderer Acceptance Demo",
+    "exam": "JEE Test App QA",
+    "category": "Custom",
+    "language": "English",
+    "durationMinutes": 20,
+    "totalMarks": 24,
+    "totalQuestions": 6,
+    "year": 2026,
+    "source": "Phase 4 internal acceptance fixture"
+  },
+  "configuration": {
+    "navigation": {
+      "freeSectionNavigation": false,
+      "revisitQuestions": true
+    },
+    "defaultMarking": {
+      "single": { "correct": 4, "wrong": -1 },
+      "multiple": { "correct": 4, "wrong": -1, "partialPerCorrect": 1, "wrongMode": "perOption" },
+      "numerical": { "correct": 4, "wrong": -1 }
+    }
+  },
+  "sections": [
+    { "id": "physics", "name": "Physics", "subject": "Physics", "questionCount": 2 },
+    { "id": "chemistry", "name": "Chemistry", "subject": "Chemistry", "questionCount": 2 },
+    { "id": "mathematics", "name": "Mathematics", "subject": "Mathematics", "questionCount": 2 }
+  ],
+  "passages": {
+    "passage-01": {
+      "text": "A particle moves along a straight line. Its position is described by a time-dependent function. Use the stated information to answer both linked questions."
+    }
+  },
+  "questions": [
+    {
+      "id": "PHY-MATRIX-01",
+      "section": "physics",
+      "type": "matrix",
+      "answerType": "multiple",
+      "statement": "Match each left-side item with every correct right-side item.",
+      "matrix": {
+        "leftTitle": "List-I",
+        "rightTitle": "List-II",
+        "left": ["(P) SI unit of force", "(Q) SI unit of energy", "(R) SI unit of power"],
+        "right": ["(A) watt", "(B) joule", "(C) newton", "(D) kg m s⁻²"],
+        "answer": [["C", "D"], ["B"], ["A"]]
+      },
+      "marking": { "correct": 4, "wrong": -1, "partialPerCorrect": 1, "wrongMode": "perOption" },
+      "solution": "Force is measured in newtons, energy in joules and power in watts. The newton is equivalent to kg m s⁻²."
+    },
+    {
+      "id": "PHY-ASSERT-01",
+      "section": "physics",
+      "type": "assertion",
+      "answerType": "single",
+      "assertion": "The slope of a position-time graph gives velocity.",
+      "reason": "Velocity is the rate of change of position with respect to time.",
+      "statement": "Choose the correct assertion-reason option.",
+      "options": ["Both are true and Reason explains Assertion", "Both are true but Reason does not explain Assertion", "Assertion is true but Reason is false", "Assertion is false but Reason is true"],
+      "answer": "A",
+      "solution": "The slope is Δx/Δt, which is velocity."
+    },
+    {
+      "id": "CHE-COMP-01",
+      "section": "chemistry",
+      "type": "comprehension",
+      "answerType": "single",
+      "passageRef": "passage-01",
+      "statement": "If x(t) = 3t², what is the position at t = 2 s?",
+      "options": ["6", "12", "9", "3"],
+      "answer": "B",
+      "solution": "x(2) = 3 × 2² = 12."
+    },
+    {
+      "id": "CHE-COMP-02",
+      "section": "chemistry",
+      "type": "comprehension",
+      "answerType": "single",
+      "passageRef": "passage-01",
+      "statement": "For x(t) = 3t², what is the velocity at t = 2 s?",
+      "options": ["12", "6", "3", "9"],
+      "answer": "A",
+      "solution": "v(t) = dx/dt = 6t, so v(2) = 12."
+    },
+    {
+      "id": "MAT-NUM-01",
+      "section": "mathematics",
+      "type": "numerical",
+      "statement": "Enter the value of 3 + 4.",
+      "answer": 7,
+      "tolerance": 0
+    },
+    {
+      "id": "MAT-SINGLE-01",
+      "section": "mathematics",
+      "type": "single",
+      "statement": "Which value is a prime number?",
+      "options": ["1", "9", "15", "7"],
+      "answer": "D"
+    }
+  ]
+}
