@@ -49,15 +49,18 @@ function load(){
       var paper; try { paper = JSON.parse(raw); } catch (e) { throw new Error("The selected file is not valid JSON."); }
       var result = PaperEngine.parse(paper);
       if (!result.ok) { showLoadError("The paper failed validation.", result.errors.map(function(e){ return e.path + ": " + e.message; })); return; }
-      init(result.test);
+      init(result.test, { type:"hosted", name:p, warnings:result.warnings || [], validation:result.validation || null });
     })
     .catch(function(e){ showLoadError(e && e.message ? e.message : "An unexpected loading error occurred.", ["The application did not substitute the sample paper."]); });
 }
-function init(t){
-  T = t; Q = [];
+function init(t, source){
+  T = t; Q = []; window.paperSource = source || { type:"sample", name:"Built-in sample" };
   T.sections.forEach(function(s, si){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
   });
+  renderIntro();
+}
+function renderIntro(){
   var rows = "";
   ["mcq","multi","integer","matrix"].forEach(function(k){
     var qs = Q.filter(function(q){ return q.type === k; });
@@ -71,12 +74,35 @@ function init(t){
   });
   var meta = T.meta || {};
   var details = [meta.exam, meta.year, meta.session, meta.paperNumber].filter(function(x){ return x !== undefined && x !== null && x !== ""; }).map(esc).join(" · ");
-  $("intro").innerHTML =
-    '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes. The test submits itself when the time ends.</div>' + (details ? '<div class="muted">' + details + '</div>' : "") + '</div>' +
+  var totalMarks = 0, sectionRows = "";
+  T.sections.forEach(function(section){
+    var sectionMarks = 0;
+    section.questions.forEach(function(q){ var scheme = q.mk || T.marking[q.type]; if (scheme && Number.isFinite(scheme.c)) sectionMarks += scheme.c; });
+    totalMarks += sectionMarks;
+    sectionRows += "<tr><td>" + esc(section.name) + "</td><td>" + section.questions.length + "</td><td>" + sectionMarks + "</td></tr>";
+  });
+  var source = window.paperSource || {}, sourceLabel = source.type === "local" ? "Imported locally: " + esc(source.name) : source.type === "hosted" ? "Paper file: " + esc(source.name) : "Built-in sample paper";
+  var warningHtml = source.warnings && source.warnings.length ? '<div class="notice"><strong>Preflight warnings</strong><ul class="warning-list">' + source.warnings.map(function(w){ return '<li>' + esc((w.path ? w.path + ": " : "") + (w.message || w)) + '</li>'; }).join("") + '</ul></div>' : "";
+  var filePanel = '<div class="box"><h2>Import a paper</h2><p>Select a version-1 JEE paper JSON file. It is validated in this browser and is not uploaded to a server.</p><div class="file-import"><label for="paperFile">Choose JSON paper</label><input id="paperFile" type="file" accept=".json,application/json" onchange="importPaper(this)"></div><div class="import-help">Maximum file size: 5 MiB. Supported assets: HTTPS URLs, embedded supported image data, or <code>assets/</code> paths already hosted with this website. A relative asset path is not read from the folder containing your JSON file.</div></div>';
+  var sections = '<div class="box"><h2>Paper preview</h2><div class="muted">' + sourceLabel + '</div><table class="preview-table"><thead><tr><th>Section</th><th>Questions</th><th>Maximum marks</th></tr></thead><tbody>' + sectionRows + '</tbody><tfoot><tr><th>Total</th><th>' + Q.length + '</th><th>' + totalMarks + '</th></tr></tfoot></table><p class="muted">Duration: ' + esc(T.duration) + ' minutes. The test submits automatically when time expires.</p>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>';
+  $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
+  $("intro").innerHTML = filePanel + '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes.</div>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>' + sections + warningHtml +
     '<div class="box"><h2>Marking</h2><table>' + rows + '</table></div>' +
-    '<div class="box"><h2>Question palette</h2>' +
-    '<div class="legend"><div><span class="key nv">1</span>Not visited</div><div><span class="key na">2</span>Not answered</div><div><span class="key ans">3</span>Answered</div><div><span class="key mr">4</span>Marked for review</div><div><span class="key amr">5</span>Answered and marked for review</div></div></div>' +
+    '<div class="box"><h2>Question palette</h2><div class="legend"><div><span class="key nv">1</span>Not visited</div><div><span class="key na">2</span>Not answered</div><div><span class="key ans">3</span>Answered</div><div><span class="key mr">4</span>Marked for review</div><div><span class="key amr">5</span>Answered and marked for review</div></div></div>' +
     '<button class="pri" onclick="start()">Start test</button>';
+}
+function importPaper(input){
+  var file = input && input.files && input.files[0];
+  if (!file) return;
+  PaperImport.readFile(file, function(result){
+    if (!result.ok) { showImportError(file.name, result.errors || []); return; }
+    init(result.test, { type:"local", name:file.name, warnings:result.warnings || [], validation:result.validation || null });
+  });
+}
+function showImportError(filename, errors){
+  $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
+  var list = (errors || []).map(function(e){ return '<li><strong>' + esc(e.path || "$") + ':</strong> ' + esc(e.message || String(e)) + '</li>'; }).join("");
+  $("intro").innerHTML = '<div class="box"><h1>Paper import failed</h1><p>' + esc(filename || "Selected file") + ' could not be imported. No test has been started.</p><ul class="error-list">' + list + '</ul><div class="file-import"><label for="paperRetry">Choose another JSON file</label><input id="paperRetry" type="file" accept=".json,application/json" onchange="importPaper(this)"></div><p class="import-help">Nothing was uploaded or written to the application. Fix the paper file and try again.</p></div>';
 }
 
 /* ---------- Test ---------- */
