@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "metadata": {
+    "title": "Example Paper (format demo)",
+    "exam": "Custom practice test",
+    "category": "Custom",
+    "year": null,
+    "session": null,
+    "paperNumber": null,
+    "language": "English",
+    "durationMinutes": 60,
+    "totalMarks": 28,
+    "totalQuestions": 7,
+    "created": "2026-12-10",
+    "source": "Illustrative questions written for this format demo. Not from any real examination."
+  },
+  "configuration": {
+    "navigation": { "freeSectionNavigation": true, "revisitQuestions": true },
+    "defaultMarking": {
+      "single":    { "correct": 4, "wrong": -1 },
+      "multiple":  { "correct": 4, "wrong": -2, "wrongMode": "flat", "partialPerCorrect": 1 },
+      "numerical": { "correct": 4, "wrong": 0 }
+    }
+  },
+  "sections": [
+    { "id": "phy", "name": "Physics", "subject": "Physics", "questionCount": 2 },
+    { "id": "chem", "name": "Chemistry", "subject": "Chemistry", "questionCount": 2 },
+    { "id": "math", "name": "Mathematics", "subject": "Mathematics", "questionCount": 3,
+      "marking": { "numerical": { "correct": 4, "wrong": -1 } } }
+  ],
+  "questions": [
+    {
+      "id": "PHY-001", "section": "phy", "chapter": "Kinematics", "type": "single",
+      "statement": "A ball is dropped from rest from a height of 45 m. Taking g = 10 m/s², the time taken to reach the ground is",
+      "options": ["2 s", "3 s", "4.5 s", "9 s"],
+      "answer": "B",
+      "solution": "h = ½gt², so 45 = 5t² and t = 3 s."
+    },
+    {
+      "id": "PHY-002", "section": "phy", "chapter": "Vectors", "type": "diagram", "answerType": "numerical",
+      "statement": "A particle moves from the lower-left corner to the upper-right corner of the figure along the base and then the vertical side (lengths in cm). {{fig1}} The magnitude of its displacement, in cm, is",
+      "assets": ["fig1"],
+      "answer": 50,
+      "solution": "Displacement is the straight line between the end points: √(40² + 30²) = 50 cm."
+    },
+    {
+      "id": "CHE-001", "section": "chem", "chapter": "Chemical bonding", "type": "multiple",
+      "statement": "In which of the following does carbon show sp² hybridisation?",
+      "options": ["C<sub>6</sub>H<sub>6</sub>", "CH<sub>3</sub>CH<sub>3</sub>", "CH<sub>2</sub>=CH<sub>2</sub>", "CH≡CH"],
+      "answer": ["A", "C"],
+      "solution": "C<sub>6</sub>H<sub>6</sub> and CH<sub>2</sub>=CH<sub>2</sub> have sp² carbon. CH<sub>3</sub>CH<sub>3</sub> is sp³ and CH≡CH is sp."
+    },
+    {
+      "id": "CHE-002", "section": "chem", "chapter": "Aromatic compounds", "type": "assertion",
+      "assertion": "Benzene undergoes electrophilic substitution more readily than addition.",
+      "reason": "Benzene has a delocalised π-electron system that gives it extra stability.",
+      "statement": "",
+      "options": [
+        "Both A and R are true and R is the correct explanation of A",
+        "Both A and R are true but R is not the correct explanation of A",
+        "A is true but R is false",
+        "A is false but R is true"
+      ],
+      "answer": "A",
+      "solution": "Substitution keeps the delocalised π system intact, which is why it is preferred over addition."
+    },
+    {
+      "id": "MAT-001", "section": "math", "chapter": "Quadratic equations", "type": "matrix",
+      "statement": "Match the quantities for $x^2 - 5x + 6 = 0$ in List-I with the values in List-II.",
+      "matrix": {
+        "left": ["(P) Sum of the roots", "(Q) Product of the roots", "(R) Discriminant", "(S) Smaller root"],
+        "right": ["(1) 5", "(2) 6", "(3) 1", "(4) 3", "(5) 2"]
+      },
+      "options": [
+        "P→1, Q→2, R→3, S→5",
+        "P→2, Q→1, R→3, S→5",
+        "P→1, Q→2, R→5, S→3",
+        "P→1, Q→3, R→2, S→5"
+      ],
+      "answer": "A",
+      "solution": "Sum = 5, product = 6, discriminant = 25 − 24 = 1, and the roots are 2 and 3, so the smaller root is 2."
+    },
+    {
+      "id": "MAT-002", "section": "math", "chapter": "Quadratic equations", "type": "comprehension", "answerType": "numerical",
+      "passage": "Let $\\alpha$ and $\\beta$ be the roots of $x^2 - 5x + 6 = 0$.",
+      "statement": "The value of $\\alpha^2 + \\beta^2$ is",
+      "answer": 13,
+      "solution": "$\\alpha^2 + \\beta^2 = (\\alpha + \\beta)^2 - 2\\alpha\\beta = 25 - 12 = 13$."
+    },
+    {
+      "id": "MAT-003", "section": "math", "chapter": "Integration", "type": "numerical",
+      "statement": "The value of $\\int_0^1 (3x^2 + x)\\,dx$ is",
+      "answer": 1.5, "tolerance": 0.01,
+      "solution": "$[x^3 + x^2/2]_0^1 = 1 + 0.5 = 1.5$."
+    }
+  ],
+  "assets": {
+    "fig1": {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='130'%3E%3Cpolygon points='15,110 175,110 175,20' fill='none' stroke='black' stroke-width='2'/%3E%3Ctext x='85' y='126' font-size='13'%3E40%3C/text%3E%3Ctext x='180' y='70' font-size='13'%3E30%3C/text%3E%3C/svg%3E",
+      "alt": "Right-angled path with base 40 cm and height 30 cm"
+    }
+  }
+}
