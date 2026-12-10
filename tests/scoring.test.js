@@ -108,3 +108,19 @@ test('matrix match caps partial accumulation at the full question award', () => 
   const item=q('matrix',[[0,1],[1,2]],{c:4,w:0,p:3,wm:'flat'});
   assert.equal(scoring.evaluateQuestion(item,[[0,1],[1,2]]).marks,4);
 });
+
+test('matrix correct-only subset remains partial even when partial marks are configured as zero', () => {
+  const item=q('matrix',[[0,1],[1]],{c:4,w:-1,p:0,wm:'perOption'});
+  const r=scoring.evaluateQuestion(item,[[0],[]]);
+  assert.equal(r.status,'p');
+  assert.equal(r.marks,0);
+  assert.equal(r.correctSelections,1);
+  assert.equal(r.incorrectSelections,0);
+});
+
+test('multiple correct-only subset remains partial even when partial marks are zero', () => {
+  const item=q('multi',[0,1],{c:4,w:-1,p:0,wm:'perOption'});
+  const r=scoring.evaluateQuestion(item,[0]);
+  assert.equal(r.status,'p');
+  assert.equal(r.marks,0);
+});

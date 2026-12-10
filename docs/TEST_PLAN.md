@@ -1,8 +1,16 @@
 # JEE Test App — Verification and Acceptance Test Plan
 
-**Applies to:** Technical specification baseline  
-**Status:** Phase 1 test plan  
+**Applies to:** Technical specification through Phase 4
+
+**Status:** Living verification and acceptance plan
+
 **Test policy:** A test is marked PASS only after execution with recorded evidence. Planned tests are not represented as already passed.
+
+## Recent remediation coverage
+
+The automated suite includes regression checks for benign restricted SVG assets, obvious localhost/private-network asset URLs, oversized interactive matrices, raw and normalized assertion/reason renderer inputs, renderer text sanitization, matrix header scope, and zero-credit correct-only partial responses.
+
+The extracted application shell has source-contract tests, but still requires browser-level integration tests for end-to-end navigation, mark-for-review, section switching, answer restoration and submission. Node.js unit tests do not constitute screen-reader or responsive-device acceptance evidence.
 
 ## 1. Test layers
 

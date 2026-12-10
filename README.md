@@ -23,9 +23,11 @@ See `schemas/paper.schema.json` for the structural schema and `docs/TECHNICAL_SP
 Requires Node.js 18 or newer. From the repository root:
 
 ```bash
-node --test tests/validator.test.js
+node --test tests/*.test.js
 ```
 
-## Current limitations
+## Current capabilities
 
-Phase 2 adds strict loading, validation, metadata normalization, question-level marking inheritance and per-question numerical tolerance. Full multiple-select partial-credit rules and native matrix/comprehension interactions are scheduled for later phases. Matrix and comprehension formats are currently adapted to the legacy presentation layer.
+The current implementation includes strict paper loading and semantic validation, question-level marking inheritance, per-question numerical tolerance, multiple-select partial credit, interactive matrix matching, assertion–reason rendering, shared comprehension passages, and configurable navigation/revisit policies.
+
+The application lifecycle and UI orchestration are in `js/app.js`, with navigation rules isolated in `js/navigation-policy.js`. The application controller still needs full browser-level integration coverage; Node.js source-contract tests are not a substitute for end-to-end browser tests. Browser accessibility and responsive-layout checks must be recorded separately from the Node.js unit-test results.

@@ -1,8 +1,18 @@
 # JEE Test App — Technical Specification and Acceptance Plan
 
-**Status:** Phase 1 specification baseline  
-**Branch:** `phase-1/technical-spec`  
+**Status:** Living implementation specification through Phase 4
+
 **Baseline:** Existing `main` branch, commit `05633e9a80fce2ebf8f731c8b3cd6186efb215dc`
+
+## Revision history
+
+| Revision | Scope | Notes |
+|---|---|---|
+| Phase 1 | Technical baseline | Initial paper format and architecture contract |
+| Phase 2 | Loader and validation | Strict JSON loading, semantic validation and normalization |
+| Phase 3 | Scoring | Deterministic scoring and subject-wise aggregation |
+| Phase 4 | Rendering and navigation | Dedicated question rendering, matrix matching, shared passages and navigation policy |
+| Audit remediation | Security and correctness hardening | Renderer sanitization, asset destination checks, matrix bounds and scoring status edge cases |
 
 ## 1. Purpose
 
@@ -236,6 +246,7 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 - Never interpolate raw metadata, question text, option text, solution text, or asset attributes into HTML without context-aware sanitization/escaping.
 - Preserve a safe allowlist for educational markup (e.g. basic paragraphs, lists, sub/sup, tables, images with safe sources) and math delimiters.
 - Reject `javascript:`, `file:`, and other unsafe asset protocols. Data URLs must be narrowly allowlisted if retained; SVG data URLs require special scrutiny.
+- HTTPS asset URLs must reject obvious localhost, private IPv4/IPv6 literals, and local-only host suffixes. This is a client-side filter; it cannot determine whether an arbitrary public hostname resolves to a private address.
 - Do not rely on `Image.onload` as a security validator.
 - Handle fetch failures, malformed JSON, unsupported schema versions and validation errors distinctly.
 - Avoid silently falling back from a selected paper to the embedded sample.
@@ -298,7 +309,7 @@ Test the scoring model with a hand-calculated truth table before integrating it 
 - Single-choice, multiple-select and numerical questions use their native response controls. Diagram questions use the declared `answerType` while preserving their referenced assets and alt text.
 - Assertion–reason questions retain separate `assertion` and `reason` fields and render them as separately labelled blocks.
 - Comprehension questions may carry legacy inline `passage` text or reference a shared `passages.<id>.text` record using `passageRef`. Multiple questions may reference the same passage ID.
-- Interactive matrix questions use `type: "matrix"`, `answerType: "multiple"`, `matrix.left`, `matrix.right`, and `matrix.answer` (one array of right-side option keys per left-side row). Legacy table-plus-options matrix questions remain supported as single-choice questions.
+- Interactive matrix questions use `type: "matrix"`, `answerType: "multiple"`, `matrix.left`, `matrix.right`, and `matrix.answer` (one array of right-side option keys per left-side row). Each side is limited to 26 entries because the current answer-key and display-label format uses A–Z. Legacy table-plus-options matrix questions remain supported as single-choice questions.
 - Matrix marking uses the question's `correct`, `wrong`, `partialPerCorrect`, and `wrongMode` values. Each correct selected pair earns `partialPerCorrect`; each incorrect selected pair applies the configured flat or per-option penalty; unanswered rows are not penalized; total marks are capped at `correct`; an exact complete match earns the full `correct` award. A matrix with no selected matches is unattempted.
 - `freeSectionNavigation: false` disables direct section jumps while preserving sequential progression. `revisitQuestions: false` prevents backward navigation and reopening previously visited questions.
 - Native radio, checkbox and button controls must remain keyboard operable and expose accessible labels. Matrix rows use row headers and each match checkbox has a descriptive accessible label.

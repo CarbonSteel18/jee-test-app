@@ -17,8 +17,25 @@
     if (!isString(src)) return false;
     var s = src.trim();
     if (/^https:\/\//i.test(s)) {
-      try { var remote = new URL(s); return remote.protocol === "https:" && !!remote.hostname && !remote.username && !remote.password; }
-      catch (_) { return false; }
+      try {
+        var remote = new URL(s), host = remote.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+        if (remote.protocol !== "https:" || !host || remote.username || remote.password) return false;
+        // Block obvious local/private destinations. This is a browser-side asset
+        // policy, not a DNS resolver; hostnames resolving privately remain a limitation.
+        if (host === "localhost" || /\.(localhost|local|internal|lan)$/.test(host)) return false;
+        if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+          var octets = host.split(".").map(Number);
+          if (octets.some(function (n) { return n < 0 || n > 255; })) return false;
+          if (octets[0] === 0 || octets[0] === 10 || octets[0] === 127 ||
+              (octets[0] === 169 && octets[1] === 254) ||
+              (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) ||
+              (octets[0] === 192 && octets[1] === 168) ||
+              (octets[0] === 100 && octets[1] >= 64 && octets[1] <= 127)) return false;
+        }
+        if (host === "::" || host === "::1" || /^f[cd][0-9a-f]{2}:/i.test(host) ||
+            /^fe[89ab][0-9a-f]:/i.test(host) || /^::ffff:/i.test(host)) return false;
+        return true;
+      } catch (_) { return false; }
     }
     if (/^(\.\/|\/)?assets\/[a-zA-Z0-9_./-]+$/.test(s) && !s.split("/").some(function (p) { return p === ".."; })) return true;
     if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(s)) return true;
@@ -127,6 +144,8 @@
       if (q.type === "matrix") {
         if (!isObject(q.matrix) || !Array.isArray(q.matrix.left) || !q.matrix.left.length || !Array.isArray(q.matrix.right) || !q.matrix.right.length || !q.matrix.left.every(isString) || !q.matrix.right.every(isString)) {
           err(path + ".matrix", "Matrix requires non-empty left and right arrays of strings.", "INVALID_MATRIX");
+        } else if (q.matrix.left.length > 26 || q.matrix.right.length > 26) {
+          err(path + ".matrix", "Interactive matrix sides may contain at most 26 entries because answer keys use A–Z labels.", "MATRIX_SIZE_LIMIT");
         } else if (q.matrix.answer !== undefined) {
           if (!Array.isArray(q.matrix.answer) || q.matrix.answer.length !== q.matrix.left.length) err(path + ".matrix.answer", "Provide one correct-match array for every left-side row.", "INVALID_MATRIX_ANSWER");
           else q.matrix.answer.forEach(function (row, ri) {
