@@ -62,3 +62,25 @@ test('paper report is deterministic and JSON serializable', () => {
   const b=scoring.serialize(scoring.evaluatePaper(sections,[0],legacy));
   assert.equal(a,b); assert.doesNotThrow(()=>JSON.parse(a));
 });
+
+test('multiple response with only incorrect selections receives configured penalty', () => {
+  const item=q('multi',[0,1],{c:4,w:-2,p:1,wm:'flat'});
+  assert.equal(scoring.evaluateQuestion(item,[3]).marks,-2);
+});
+test('unanswered numerical question remains zero and is not penalized', () => {
+  const r=scoring.evaluateQuestion(q('integer',2,{c:4,w:-1},{tol:0.1}), '');
+  assert.equal(r.status,'u'); assert.equal(r.marks,0); assert.equal(r.attempted,false);
+});
+test('subject aggregation combines sections sharing the same subject', () => {
+  const sections=[
+    {name:'Physics A',subject:'Physics',questions:[q('mcq',0,{c:4,w:-1})]},
+    {name:'Physics B',subject:'Physics',questions:[q('mcq',1,{c:4,w:-1})]}
+  ];
+  const report=scoring.evaluatePaper(sections,[0,1]);
+  const physics=report.subjects.find(x=>x.subject==='Physics');
+  assert.equal(report.total,8); assert.equal(physics.marks,8); assert.equal(physics.maxMarks,8);
+});
+test('partial multiple-select response is identified separately from fully correct', () => {
+  const r=scoring.evaluateQuestion(q('multi',[0,1,2],{c:4,w:-2,p:1,wm:'flat'}),[0]);
+  assert.equal(r.status,'p'); assert.equal(r.marks,1);
+});
