@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://carbonsteel18.github.io/jee-test-app/schemas/paper.schema.json",
+  "title": "JEE Test App Paper",
+  "description": "Structural schema for schemaVersion 1. Semantic checks are additionally enforced by js/paper-validator.js.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schemaVersion", "metadata", "configuration", "sections", "questions"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "metadata": {
+      "type": "object",
+      "required": ["title", "exam", "category", "language", "durationMinutes", "totalMarks", "totalQuestions"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "exam": { "type": "string", "minLength": 1 },
+        "category": { "enum": ["JEE Main", "JEE Advanced", "BITSAT", "Custom"] },
+        "year": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2200 },
+        "session": { "type": ["string", "null"] },
+        "paperNumber": { "type": ["string", "integer", "null"] },
+        "language": { "type": "string", "minLength": 1 },
+        "durationMinutes": { "type": "integer", "minimum": 1 },
+        "totalMarks": { "type": "number", "exclusiveMinimum": 0 },
+        "totalQuestions": { "type": "integer", "minimum": 1 },
+        "created": { "type": ["string", "null"] },
+        "source": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "configuration": {
+      "type": "object",
+      "required": ["defaultMarking"],
+      "properties": {
+        "navigation": {
+          "type": "object",
+          "properties": {
+            "freeSectionNavigation": { "type": "boolean" },
+            "revisitQuestions": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        },
+        "defaultMarking": {
+          "type": "object",
+          "properties": {
+            "single": { "$ref": "#/$defs/marking" },
+            "multiple": { "$ref": "#/$defs/marking" },
+            "numerical": { "$ref": "#/$defs/marking" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "sections": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "subject", "questionCount"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "subject": { "type": "string", "minLength": 1 },
+          "questionCount": { "type": "integer", "minimum": 0 },
+          "marking": { "$ref": "#/$defs/markingByKind" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "questions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "section", "type", "answer"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "section": { "type": "string", "minLength": 1 },
+          "chapter": { "type": ["string", "null"] },
+          "type": { "enum": ["single", "multiple", "numerical", "diagram", "assertion", "matrix", "comprehension"] },
+          "answerType": { "enum": ["single", "multiple", "numerical"] },
+          "statement": { "type": "string" },
+          "passage": { "type": "string" },
+          "assertion": { "type": "string" },
+          "reason": { "type": "string" },
+          "options": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "answer": {},
+          "solution": { "type": ["string", "null"] },
+          "tolerance": { "type": "number", "minimum": 0 },
+          "assets": { "type": "array", "items": { "type": "string" } },
+          "marking": { "$ref": "#/$defs/marking" },
+          "matrix": {
+            "type": "object",
+            "properties": {
+              "leftTitle": { "type": "string" }, "rightTitle": { "type": "string" },
+              "left": { "type": "array", "items": { "type": "string" } },
+              "right": { "type": "array", "items": { "type": "string" } }
+            },
+            "required": ["left", "right"], "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "required": ["src"],
+        "properties": { "src": { "type": "string", "minLength": 1 }, "alt": { "type": "string" } },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "marking": {
+      "type": "object", "required": ["correct", "wrong"],
+      "properties": {
+        "correct": { "type": "number", "exclusiveMinimum": 0 },
+        "wrong": { "type": "number", "maximum": 0 },
+        "wrongMode": { "enum": ["flat", "perOption"] },
+        "partialPerCorrect": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "markingByKind": {
+      "type": "object",
+      "properties": {
+        "single": { "$ref": "#/$defs/marking" },
+        "multiple": { "$ref": "#/$defs/marking" },
+        "numerical": { "$ref": "#/$defs/marking" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
