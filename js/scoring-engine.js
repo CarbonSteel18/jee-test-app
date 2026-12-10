@@ -1,0 +1,88 @@
+/* Pure scoring engine. No DOM, storage, network or UI dependencies. */
+(function (root) {
+  "use strict";
+  function finite(n) { return typeof n === "number" && Number.isFinite(n); }
+  function round(n) { return Math.round((n + Number.EPSILON) * 1e10) / 1e10; }
+  function hasResponse(value) {
+    return value !== null && value !== undefined &&
+      !(typeof value === "string" && value.trim() === "") &&
+      !(Array.isArray(value) && value.length === 0);
+  }
+  function schemeFor(q, marking) {
+    if (q.mk) return q.mk;
+    var key = q.type === "mcq" ? "mcq" : q.type === "multi" ? "multi" : "integer";
+    var m = marking && marking[key];
+    if (!m) throw new Error("Missing marking scheme for question " + (q.id || "?"));
+    return { c:m.c, w:m.w, p:0, wm:"perOption" };
+  }
+  function evaluateQuestion(q, response, marking) {
+    var mk = schemeFor(q, marking);
+    if (!finite(mk.c) || mk.c <= 0 || !finite(mk.w) || mk.w > 0)
+      throw new Error("Invalid resolved marking scheme for question " + (q.id || "?"));
+    if (!hasResponse(response)) return result("u", 0, mk.c, 0, 0, false);
+    if (q.type === "mcq") {
+      var singleCorrect = response === q.ans;
+      return result(singleCorrect ? "c" : "w", singleCorrect ? mk.c : mk.w, mk.c, singleCorrect ? 1 : 0, singleCorrect ? 0 : 1, true);
+    }
+    if (q.type === "multi") {
+      if (!Array.isArray(response) || !Array.isArray(q.ans)) throw new Error("Multiple-select response and answer must be arrays.");
+      var selected = Array.from(new Set(response));
+      var correctSet = Array.from(new Set(q.ans));
+      var correctSelected = selected.filter(function (x) { return correctSet.indexOf(x) >= 0; }).length;
+      var incorrectSelected = selected.length - correctSelected;
+      var exact = incorrectSelected === 0 && correctSelected === correctSet.length;
+      if (exact) return result("c", mk.c, mk.c, correctSelected, 0, true);
+      var partialRate = finite(mk.p) && mk.p > 0 ? mk.p : 0;
+      var partial = Math.min(mk.c, partialRate * correctSelected);
+      var penaltyCount = incorrectSelected === 0 ? 0 : (mk.wm === "flat" ? 1 : incorrectSelected);
+      var marks = round(partial + (mk.w * penaltyCount));
+      return result(marks > 0 ? "p" : "w", marks, mk.c, correctSelected, incorrectSelected, true);
+    }
+    if (q.type === "integer") {
+      var raw = typeof response === "number" ? String(response) : String(response).trim();
+      if (!/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(raw))
+        return result("w", mk.w, mk.c, 0, 1, true);
+      var numeric = Number(raw);
+      if (!Number.isFinite(numeric)) return result("w", mk.w, mk.c, 0, 1, true);
+      var expected = Number(q.ans), tolerance = q.tol === undefined ? 0 : q.tol;
+      if (!finite(expected) || !finite(tolerance) || tolerance < 0) throw new Error("Invalid numerical answer or tolerance.");
+      var correctNumeric = Math.abs(numeric - expected) <= tolerance;
+      return result(correctNumeric ? "c" : "w", correctNumeric ? mk.c : mk.w, mk.c, correctNumeric ? 1 : 0, correctNumeric ? 0 : 1, true);
+    }
+    throw new Error("Unsupported normalized question type: " + q.type);
+  }
+  function result(status, marks, maxMarks, correctSelections, incorrectSelections, attempted) {
+    return { status:status, marks:round(marks), maxMarks:round(maxMarks), correctSelections:correctSelections, incorrectSelections:incorrectSelections, attempted:attempted };
+  }
+  function evaluatePaper(sections, responses, marking) {
+    var sectionResults = [], questionResults = [], total = 0, maximum = 0;
+    var totals = { correct:0, partial:0, wrong:0, unattempted:0, attempted:0 };
+    sections.forEach(function (section, sectionIndex) {
+      var sr = { id:section.id || null, name:section.name, subject:section.subject || section.name, marks:0, maxMarks:0, correct:0, partial:0, wrong:0, unattempted:0, attempted:0, questions:[] };
+      (section.questions || []).forEach(function (q, questionIndex) {
+        var key = q.id || sectionIndex + ":" + questionIndex;
+        var response = Array.isArray(responses) ? responses[questionResults.length] : (responses && Object.prototype.hasOwnProperty.call(responses, key) ? responses[key] : null);
+        var r = evaluateQuestion(q, response, marking);
+        var item = { id:q.id || null, section:section.name, subject:section.subject || section.name, questionIndex:questionIndex, status:r.status, marks:r.marks, maxMarks:r.maxMarks, attempted:r.attempted, response:response == null ? null : response, correctAnswer:q.ans, solution:q.sol || null };
+        questionResults.push(item); sr.questions.push(item);
+        sr.marks = round(sr.marks + r.marks); sr.maxMarks = round(sr.maxMarks + r.maxMarks);
+        sr[r.status === "c" ? "correct" : r.status === "p" ? "partial" : r.status === "w" ? "wrong" : "unattempted"]++;
+        if (r.attempted) sr.attempted++;
+      });
+      total = round(total + sr.marks); maximum = round(maximum + sr.maxMarks);
+      ["correct","partial","wrong","unattempted","attempted"].forEach(function (k) { totals[k] += sr[k]; });
+      sectionResults.push(sr);
+    });
+    var subjects = Object.create(null);
+    sectionResults.forEach(function (s) {
+      var key = s.subject || s.name;
+      if (!subjects[key]) subjects[key] = { subject:key, marks:0, maxMarks:0, correct:0, partial:0, wrong:0, unattempted:0, attempted:0 };
+      var t = subjects[key];
+      ["marks","maxMarks","correct","partial","wrong","unattempted","attempted"].forEach(function (k) { t[k] = typeof t[k] === "number" ? (k === "marks" || k === "maxMarks" ? round(t[k] + s[k]) : t[k] + s[k]) : s[k]; });
+    });
+    return { total:total, maxMarks:maximum, sections:sectionResults, subjects:Object.keys(subjects).sort().map(function (k) { return subjects[k]; }), questions:questionResults, counts:totals };
+  }
+  function serialize(report) { return JSON.stringify(report); }
+  root.PaperScoring = { evaluateQuestion:evaluateQuestion, evaluatePaper:evaluatePaper, serialize:serialize };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.PaperScoring;
+})(typeof globalThis !== "undefined" ? globalThis : this);
