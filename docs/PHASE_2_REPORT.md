@@ -69,3 +69,9 @@ Do not merge to `main` or promote to production until the deployed preview is ch
 6. Confirming the safe diagram asset renders in the target browsers.
 
 Phase 2 is not marked complete until these checks are executed and recorded.
+
+## Preview verification update
+
+The Phase 2 preview deployment reached Vercel state **READY**, but the preview is protected by Vercel authentication. Read-only browser checks were attempted for the default app, the example paper, a missing paper and a traversal-style filename; all were redirected to the Vercel login page before the app rendered. No authentication or protection settings were changed. These browser acceptance checks remain pending.
+
+A path mismatch was found during that check: the documented loader path is `tests/<filename>.json`, while the example regression fixture was initially stored only at `tests/fixtures/example-paper.json`. A loadable copy has now been added at `tests/example-paper.json`; the nested fixture remains for the Node regression tests.
