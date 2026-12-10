@@ -35,7 +35,7 @@ Executed locally with Node.js v22. The test suite uses Node's built-in test runn
 
 ```text
 node --test tests/validator.test.js
-15 tests passed
+16 tests passed
 0 failed
 ```
 
