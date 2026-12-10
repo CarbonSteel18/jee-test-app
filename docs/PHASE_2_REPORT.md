@@ -78,3 +78,19 @@ A path mismatch was found during that check: the documented loader path is `test
 
 
 Additional Phase 2 hardening: malformed HTTPS URLs, conflicting answerType declarations, non-string solutions and duplicate question asset references are now rejected. The browser preview remains access-protected, so the application-level acceptance checks remain open.
+
+
+## Manual preview acceptance — user confirmed
+
+On 2026-12-10, the user opened and checked all four deployed preview routes and confirmed that they all work:
+
+1. Default URL — sample application route works.
+2. `?t=example-paper.json` — requested example paper route works.
+3. `?t=missing-paper.json` — missing-paper route behaves as expected.
+4. `?t=..%2FREADME.md` — invalid/traversal-style filename route behaves as expected.
+
+This is a user-reported manual smoke test; it is recorded as such and is not represented as an independently observed browser test.
+
+**Phase 2 sign-off:** Loader, validator, normalization, example-paper route, missing-paper handling and invalid-filename handling are accepted. The automated validator suite is recorded as 18/18 passing. Detailed marking correctness, tolerance behaviour and full diagram rendering belong to the Phase 3/4 acceptance suites and must be tested there before those phases are signed off.
+
+No production promotion or merge to `main` was performed.
