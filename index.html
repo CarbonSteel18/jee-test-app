@@ -97,6 +97,7 @@ footer .sp{flex:1}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script src="js/paper-validator.js"></script>
 <script src="js/paper-engine.js"></script>
+<script src="js/scoring-engine.js"></script>
 <script>
 /* ---------- Sample test (used when no test.json is found) ----------
    type: "mcq" (one correct), "multi" (one or more correct), "integer"
@@ -254,15 +255,7 @@ function askSubmit(){
   $("modal").hidden = false;
 }
 function score(i){
-  var q = Q[i], a = A[i], mk = q.mk || T.marking[q.type];
-  if (!has(i)) return { st:"u", m:0 };
-  if (q.type === "mcq") return a === q.ans ? { st:"c", m:mk.c } : { st:"w", m:mk.w };
-  if (q.type === "multi") {
-    var wrong = a.filter(function(x){ return q.ans.indexOf(x) < 0; }).length;
-    if (wrong > 0) return { st:"w", m:mk.w * wrong };
-    return a.length === q.ans.length ? { st:"c", m:mk.c } : { st:"w", m:0 };
-  }
-  return Math.abs(parseFloat(a) - q.ans) <= (q.tol === undefined ? 1e-6 : q.tol) ? { st:"c", m:mk.c } : { st:"w", m:mk.w };
+  return PaperScoring.evaluateQuestion(Q[i], A[i], T.marking);
 }
 function show(q, a){
   if (a === null || a === undefined || (Array.isArray(a) && !a.length)) return "Not attempted";
@@ -274,20 +267,28 @@ function finish(){
   if (!running) return;
   running = false; clearInterval(timer);
   $("modal").hidden = true; $("test").hidden = true; $("result").hidden = false;
-  var tot = 0, max = 0, sec = T.sections.map(function(s){ return { n:s.name, m:0, x:0, c:0, w:0, u:0 }; }), rv = "";
+  var report = PaperScoring.evaluatePaper(T.sections, A, T.marking);
+  window.lastTestReport = report;
+  var rv = "";
   Q.forEach(function(q, i){
-    var r = score(i), o = sec[q.s];
-    tot += r.m; o.m += r.m; var qm = q.mk || T.marking[q.type]; o.x += qm.c; max += qm.c; o[r.st]++;
-    var label = r.st === "c" ? "Correct" : r.st === "w" ? "Wrong" : "Not attempted";
-    rv += '<div class="box rv ' + r.st + '"><b>' + T.sections[q.s].name + ', Question ' + (q.n + 1) + '</b> (' + label + ', ' + (r.m > 0 ? "+" : r.m < 0 ? "−" : "") + Math.abs(r.m) + ')' +
+    var r = report.questions[i];
+    var label = r.status === "c" ? "Correct" : r.status === "p" ? "Partially correct" : r.status === "w" ? "Wrong" : "Not attempted";
+    rv += '<div class="box rv ' + r.status + '"><b>' + esc(T.sections[q.s].name) + ', Question ' + (q.n + 1) + '</b> (' + label + ', ' + (r.marks > 0 ? "+" : r.marks < 0 ? "−" : "") + Math.abs(r.marks) + ')' +
       '<div class="qt" style="margin-top:8px">' + q.q + '</div>' +
       (q.opts ? '<div>' + q.opts.map(function(o, k){ return "(" + String.fromCharCode(65 + k) + ") " + o; }).join("<br>") + '</div>' : "") +
       '<p>Your answer: ' + esc(show(q, A[i])) + '<br>Correct answer: ' + esc(show(q, q.ans)) + '</p>' +
       (q.sol ? '<div class="sol"><b>Solution:</b> ' + q.sol + '</div>' : "") + '</div>';
   });
-  var rows = sec.map(function(o){ return "<tr><td>" + esc(o.n) + "</td><td>" + o.m + " / " + o.x + "</td><td>" + o.c + "</td><td>" + o.w + "</td><td>" + o.u + "</td></tr>"; }).join("");
-  $("result").innerHTML = '<div class="box"><h1>' + esc(T.title) + '</h1><div class="big">' + tot + ' / ' + max + '</div></div>' +
-    '<div class="box"><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
+  var rows = report.sections.map(function(o){
+    return "<tr><td>" + esc(o.name) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correct + "</td><td>" + o.partial + "</td><td>" + o.wrong + "</td><td>" + o.unattempted + "</td></tr>";
+  }).join("");
+  var subjectRows = report.subjects.map(function(o){
+    return "<tr><td>" + esc(o.subject) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correct + "</td><td>" + o.partial + "</td><td>" + o.wrong + "</td></tr>";
+  }).join("");
+  $("result").innerHTML = '<div class="box"><h1>' + esc(T.title) + '</h1><div class="big">' + report.total + ' / ' + report.maxMarks + '</div>' +
+    '<div class="muted">Correct: ' + report.counts.correct + ' · Partial: ' + report.counts.partial + ' · Wrong: ' + report.counts.wrong + ' · Unattempted: ' + report.counts.unattempted + '</div></div>' +
+    '<div class="box"><h2>Section performance</h2><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
+    '<div class="box"><h2>Subject performance</h2><table><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th></tr>' + subjectRows + '</table></div>' +
     '<h2>Review</h2>' + rv + '<button class="pri" onclick="location.reload()">Back to start</button>';
   window.scrollTo(0, 0); math($("result"));
 }
