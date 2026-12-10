@@ -51,7 +51,7 @@ footer .sp{flex:1}
 #modal{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:18px;z-index:9}
 #modal .card{background:#fff;border-radius:6px;padding:20px;max-width:380px;width:100%}
 .rv{border-left:5px solid #aab;}
-.rv.c{border-left-color:#3a9d4b}.rv.w{border-left-color:#d9473a}.rv.u{border-left-color:#9aa3af}
+.rv.c{border-left-color:#3a9d4b}.rv.p{border-left-color:#d99b24}.rv.w{border-left-color:#d9473a}.rv.u{border-left-color:#9aa3af}
 .sol{background:#f3f5f8;border-radius:4px;padding:8px 10px;margin-top:8px}
 .muted{color:#596579;font-size:14px;margin-top:5px}.passage{padding:12px;border-left:3px solid #7893b8;background:#f5f8fc;margin:0 0 14px}.mt{margin:10px 0;border-collapse:collapse}.mt th,.mt td{border:1px solid #cbd3de;padding:7px 9px}
 .big{font-size:34px;font-weight:700}
@@ -130,7 +130,7 @@ var SAMPLE = {
 var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false;
 var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Integer answer" };
 function $(id){ return document.getElementById(id); }
-function sign(n){ return (n > 0 ? "+" : "−") + Math.abs(n); }
+function sign(n){ return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); }
 function math(el){ if (typeof renderMathInElement === "function") { try { renderMathInElement(el, { delimiters:[{left:"$",right:"$",display:false}], throwOnError:false }); } catch(e){} } }
 
 /* ---------- Load ---------- */
@@ -163,8 +163,9 @@ function init(t){
     var qs = Q.filter(function(q){ return q.type === k; });
     if (qs.length) {
       var schemes = qs.map(function(q){ return q.mk || T.marking[k]; });
-      var same = schemes.every(function(m){ return m && m.c === schemes[0].c && m.w === schemes[0].w; });
-      var detail = same ? sign(schemes[0].c) + " for correct, " + sign(schemes[0].w) + " for wrong" : "Question-specific marking applies";
+      var same = schemes.every(function(m){ return m && m.c === schemes[0].c && m.w === schemes[0].w && (m.p || 0) === (schemes[0].p || 0) && (m.wm || "perOption") === (schemes[0].wm || "perOption"); });
+      var detail = same ? sign(schemes[0].c) + " for correct, " + sign(schemes[0].w) + " for wrong" +
+        ((schemes[0].p || 0) > 0 ? ", partial +" + schemes[0].p + " per correct selection (" + (schemes[0].wm || "perOption") + " wrong penalty)" : "") : "Question-specific marking applies";
       rows += "<tr><td>" + TYPE[k] + "</td><td>" + detail + ", 0 if not attempted</td></tr>";
     }
   });
