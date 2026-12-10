@@ -78,7 +78,7 @@
 
 ## 5. Scoring truth-table requirements
 
-Before UI integration, agree and freeze the exact multiple-select formula. The supplied fields `wrongMode` and `partialPerCorrect` do not, by themselves, uniquely define every edge case.
+The multiple-select formula is frozen in `TECHNICAL_SPEC.md`: exact match earns `correct`; otherwise partial credit is `partialPerCorrect × correct selections` (capped at `correct`) plus a negative penalty based on `wrongMode` (`flat` once or `perOption` per incorrect selection). Blank is zero. Omitted partial credit defaults to zero; omitted wrong mode defaults to `perOption`.
 
 The scoring specification must explicitly decide:
 - Whether partial credit is awarded only when no incorrect option is selected, or whether mixed selections can receive partial credit.
@@ -88,7 +88,7 @@ The scoring specification must explicitly decide:
 - Whether any lower bound (for example zero) applies to a question's score.
 - How decimal partial marks are rounded, if at all.
 
-Once agreed, create tests for:
+The scoring tests must cover:
 
 | ID | Response case | Expected result |
 |---|---|---|
