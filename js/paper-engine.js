@@ -15,7 +15,8 @@
           }
           Array.prototype.slice.call(child.attributes).forEach(function (attr) {
             var keep = child.tagName === "IMG" && (attr.name === "src" || attr.name === "alt" || attr.name === "title");
-            if (!keep) child.removeAttribute(attr.name);
+          var safeClass = attr.name === "class" && ((child.tagName === "TABLE" && attr.value === "mt") || (child.tagName === "DIV" && attr.value === "passage"));
+          if (!keep && !safeClass) child.removeAttribute(attr.name);
           });
           if (child.tagName === "IMG") {
             var src = child.getAttribute("src") || "";
