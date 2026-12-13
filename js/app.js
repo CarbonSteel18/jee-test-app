@@ -37,7 +37,7 @@ function math(el){ if (typeof renderMathInElement === "function") { try { render
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function showLoadError(title, details){
   $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
-  $("intro").innerHTML = renderPreferencesPanel() + '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';
+  $("intro").innerHTML = renderPreferencesPanel() + '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';\n  applyUIPreferences();
 }
 function load(){
   var p = new URLSearchParams(location.search).get("t");
@@ -89,7 +89,7 @@ function renderIntro(){
   $("intro").innerHTML = renderPreferencesPanel() + filePanel + '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes.</div>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>' + sections + warningHtml +
     '<div class="box"><h2>Marking</h2><table>' + rows + '</table></div>' +
     '<div class="box"><h2>Question palette</h2><div class="legend"><div><span class="key nv">1</span>Not visited</div><div><span class="key na">2</span>Not answered</div><div><span class="key ans">3</span>Answered</div><div><span class="key mr">4</span>Marked for review</div><div><span class="key amr">5</span>Answered and marked for review</div></div></div>' +
-    '<button class="pri" onclick="start()">Start test</button>';
+    '<button class="pri" onclick="start()">Start test</button>';\n  applyUIPreferences();
 }
 function importPaper(input){
   var file = input && input.files && input.files[0];
@@ -224,7 +224,7 @@ function finish(){
     '<div class="muted">Correct: ' + report.counts.correct + ' · Partial: ' + report.counts.partial + ' · Wrong: ' + report.counts.wrong + ' · Unattempted: ' + report.counts.unattempted + '</div></div>' +
     '<div class="box"><h2>Section performance</h2><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
     '<div class="box"><h2>Subject performance</h2><table><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th></tr>' + subjectRows + '</table></div>' +
-    '<h2>Review</h2>' + rv + '<button class="pri" onclick="location.reload()">Back to start</button>';
+    '<h2>Review</h2>' + rv + '<button class="pri" onclick="location.reload()">Back to start</button>';\n  applyUIPreferences();
   window.scrollTo(0, 0); math($("result"));
 }
 window.addEventListener("beforeunload", function(e){ if (running) { e.preventDefault(); e.returnValue = ""; } });
