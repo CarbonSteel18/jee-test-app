@@ -229,8 +229,8 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 - Imported JSON is parsed and validated by the same `PaperEngine.parse` pipeline as repository-hosted papers; no alternate validation rules are permitted.
 - The preflight preview shows paper title, metadata where available, duration, total question count, section-wise question counts, section-wise maximum marks, total maximum marks, marking summary, and validator warnings.
 - Validation errors show the exact schema/semantic field path and message. No Start action is shown after a failed import.
-- Supported asset sources are HTTPS URLs accepted by the existing asset policy, supported embedded raster image data URLs, restricted safe SVG data URLs, and `assets/` paths that already exist relative to the deployed application.
-- A relative `assets/` path is resolved against the website, not the folder containing the selected JSON file. Local sibling files and arbitrary filesystem paths are not read. Papers needing local images must embed supported image data or use hosted assets.
+- Supported asset sources are HTTPS URLs whose hostname is explicitly listed in `configuration.assetPolicy.allowedHosts` (exact host or subdomain), supported embedded raster image data URLs capped at approximately 1 MiB decoded size, restricted safe SVG data URLs capped at 128 KiB, and `assets/` paths that exist relative to the deployed application. With no host allowlist, external HTTPS images are rejected.
+- A relative `assets/` path is resolved against the website, not the folder containing the selected JSON file. Repository JSON papers under `tests/` are checked for local file existence by `scripts/check-paper-assets.js` during `npm test`. Browser-local imports cannot inspect sibling files beside the selected JSON; runtime image failures display an accessible alt-text fallback. Arbitrary filesystem paths are not read.
 - Import is local and ephemeral: the file is not uploaded, stored remotely, or written into the repository. Reloading the page discards the imported paper.
 - The built-in sample and query-string hosted-paper workflows remain available.
 
@@ -271,10 +271,10 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 ## 8. Security and reliability requirements
 
 - Never interpolate raw metadata, question text, option text, solution text, or asset attributes into HTML without context-aware sanitization/escaping.
-- Preserve a safe allowlist for educational markup (e.g. basic paragraphs, lists, sub/sup, tables, images with safe sources) and math delimiters.
+- Preserve a safe allowlist for educational markup (basic emphasis, paragraphs, lists, sub/sup, tables, div/span and images with safe sources) and math delimiters. Validator warnings must identify unsupported tags and attributes by paper field path before the author starts the test.
 - Reject `javascript:`, `file:`, and other unsafe asset protocols. Data URLs must be narrowly allowlisted if retained; SVG data URLs require special scrutiny.
-- HTTPS asset URLs must reject obvious localhost, private IPv4/IPv6 literals, and local-only host suffixes. This is a client-side filter; it cannot determine whether an arbitrary public hostname resolves to a private address.
-- Do not rely on `Image.onload` as a security validator.
+- HTTPS asset URLs must be explicitly host-allowlisted and reject obvious localhost, private IPv4/IPv6 literals, and local-only host suffixes. This is a client-side filter; it cannot determine whether an allowlisted hostname resolves to a private address.
+- Do not rely on `Image.onload` as a security validator. Use load-error handling only for graceful presentation; author-time repository asset existence is checked separately.
 - Handle fetch failures, malformed JSON, unsupported schema versions and validation errors distinctly.
 - Avoid silently falling back from a selected paper to the embedded sample.
 - Local JSON import must enforce the documented 5 MiB file-size limit before parsing.
@@ -299,7 +299,7 @@ Use small deterministic fixtures, including:
 - Invalid single/multiple/numerical answer keys.
 - Negative and boundary numerical tolerances.
 - Missing asset, unsafe protocol, invalid asset object and broken image.
-- HTML/script injection attempts.
+- HTML/script injection attempts, including DOM-based sanitizer tests with a representative attack corpus and preserved educational formatting.
 - Matrix answer shape mismatch.
 - Empty/malformed comprehension and assertion structures.
 
