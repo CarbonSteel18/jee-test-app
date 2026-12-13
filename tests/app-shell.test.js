@@ -52,3 +52,21 @@ test('navigation state uses readable status names and exposes current position',
     assert.ok(app.includes(label), 'missing accessible palette status: ' + label);
   assert.match(app, /aria-current="step"/);
 });
+
+test('distinguishes an absent paper parameter from an explicitly empty one', () => {
+  assert.match(app, /if \(!params\.has\("t"\)\) \{ init\(SAMPLE\); return; \}/);
+  assert.match(app, /if \(p === ""\) \{ showLoadError\("The paper filename is empty\."/);
+});
+
+test('palette red and green foreground combinations meet WCAG AA normal-text contrast', () => {
+  function luminance(hex) {
+    const rgb = hex.match(/[0-9a-f]{2}/gi).map(v => parseInt(v, 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+  function contrast(a, b) {
+    const values = [luminance(a), luminance(b)].sort((x,y) => y-x);
+    return (values[0] + 0.05) / (values[1] + 0.05);
+  }
+  assert.ok(contrast('#c0392b', '#ffffff') >= 4.5);
+  assert.ok(contrast('#2e7d32', '#ffffff') >= 4.5);
+});
