@@ -1,65 +1,109 @@
 # Phase 5B-1 — Audit Remediation Report
 
-**Status:** In progress — first accessibility correction committed; verification pending.  
+**Status:** In progress — targeted remediation committed; automated and browser verification pending.  
 **Repository:** `CarbonSteel18/jee-test-app`  
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Current commit:** `32b86dc25e1173e1cff367f042dc8cc529eb820e`
+**Current commit at report update:** `0991c49fbaaa443eedae372f5929d57cfaa41c18`
 
 ## Change-control
 
-- Work is isolated on the Phase 5B-1 feature branch.
-- No changes have been made to `main`.
-- No pull request has been opened yet.
-- No merge or deployment has been performed.
+- All changes are isolated on the Phase 5B-1 feature branch.
+- `main` has not been modified.
+- No merge or production deployment has been performed.
 - No Supabase work is included.
 
-## Baseline confirmation
+## Audit source and reconciliation
 
-Phase 5A PR #6 is merged into `main` at merge commit `05d6cf23e06d6b959e52f82d3caa4b397230037a`.
+The source is the 10-page `Audit jee-test-app Phases 1-4.pdf`, dated 13 Dec 2026, auditing `main` at `d1611dd` (merge of PR #4). Its verdict is **PASS WITH RECOMMENDATIONS for functional correctness only**; it explicitly does not sign off accessibility or mobile behavior.
 
-The current implementation was inspected directly in `index.html`, `js/app.js`, `js/question-renderer.js`, `js/navigation-policy.js`, `js/scoring-engine.js`, `js/paper-engine.js`, and the existing renderer/application/scoring tests.
+The report's summary says 2 High, 14 Medium and 11 Low findings. The individually numbered Low findings appear to total **12**: F-11, F-16 through F-22, and D-02, D-04, D-05 and D-06. This count discrepancy is preserved here for audit traceability; no finding ID is silently discarded.
 
-## Implemented in this branch
+The audit explicitly says it did not run Chrome or Safari, physical-device responsive/touch checks, real-browser keyboard testing, or screen readers. Those remain unverified.
 
-### Accessibility: answer-control names
+## Implemented changes
 
-**Observed issue:** Single/multiple choice inputs used `aria-label="Option A"` etc., overriding the accessible name that should include the actual visible option wording. Matrix checkboxes similarly used a generic row/option label rather than the full visible right-side option text.
+### F-01 — accessible option and matrix names (implemented in markup; AT verification pending)
+- Removed generic `aria-label="Option A"` and generic matrix row/option labels that overrode the wrapping label's visible text.
+- Kept native inputs inside labels containing the visible option key and actual option wording.
+- Added a fieldset grouping labelled by the question text, with a visually-hidden legend, for choice and matrix answer groups.
+- Files: `js/question-renderer.js`, `index.html`, `tests/question-renderer.test.js`.
 
-**Change:** Removed those generic `aria-label` overrides. The native controls remain inside their wrapping `label` elements, so the accessible name is derived from the visible option key and option text. The numerical input retains its explicit “Numerical answer” name.
+### F-02 — focus after palette/section navigation (implemented in source; browser verification pending)
+- Added a focusable question heading.
+- Palette navigation moves focus to the new question heading after the re-render.
+- Section navigation restores focus to the active section tab after the tabs are rebuilt.
+- Files: `js/app.js`, `tests/app-shell.test.js`.
 
-**Files changed:**
-- `js/question-renderer.js`
-- `tests/question-renderer.test.js`
+### F-03 — missing asset placeholders in rendered fields
+- Extended validation to inspect option strings and matrix left/right cells for missing asset placeholders.
+- Normalization now throws if a missing asset placeholder reaches asset substitution rather than displaying a literal placeholder.
+- Files: `js/paper-validator.js`, `js/paper-engine.js`, `tests/validator.test.js`.
 
-**Commit:** `32b86dc25e1173e1cff367f042dc8cc529eb820e`
+### F-08 — palette contrast
+- Changed the white-on-red palette background to `#c0392b` and white-on-green to `#2e7d32`.
+- Added a computed contrast-ratio regression assertion targeting WCAG AA's 4.5:1 normal-text threshold.
+- Files: `index.html`, `tests/app-shell.test.js`.
+
+### F-17 — explicitly empty paper parameter
+- The loader now distinguishes no `t` parameter (load sample) from `?t=` (show a blocking error).
+- File: `js/app.js`; regression assertion: `tests/app-shell.test.js`.
+
+### F-18 — zero-question sections
+- Validator now rejects sections that contain zero questions with `EMPTY_SECTION`.
+- File: `js/paper-validator.js`; regression test: `tests/validator.test.js`.
+
+### D-01 — reproducible test command and CI
+- Added `package.json` with `npm test` running `node --test tests/*.test.js`.
+- Added GitHub Actions workflow `.github/workflows/ci.yml` using Node.js 22.
+- Files: `package.json`, `.github/workflows/ci.yml`.
+
+## Not yet implemented / not signed off
+
+- F-04 accessible submit dialog.
+- F-05 mobile palette drawer hidden/inert state, expanded state, backdrop and Escape handling.
+- F-06 live status/time announcements and complete navigation state semantics.
+- F-07 matrix row labels in review output and empty-row wording.
+- F-09 all navigation control enabled states derived from the navigation policy.
+- F-10 attempt persistence/resume decision and implementation or explicit limitation.
+- F-11 safe submission error handling/retry.
+- F-12 numerical input normalization/feedback policy.
+- F-13 optional JEE Advanced `noPartialIfWrong` scoring mode and truth-table tests.
+- F-14 sanitizer transformation warnings.
+- F-15 DOM-backed sanitizer corpus tests in a browser-capable test environment.
+- F-16 broken image fallback and asset policy checks.
+- F-19 partial-response classification edge cases beyond existing regression coverage.
+- F-20 renderer/sanitizer trust assumptions and unknown marking-type handling.
+- F-21 CSP/SRI hardening is deferred to Phase 6 as the audit recommends.
+- F-22 physical-device mobile layout/touch-target verification and responsive matrix work.
+- D-02 technical specification header/known-issues history cleanup.
+- D-03 real-browser Phase 4 acceptance evidence and `PHASE_4_REPORT.md`.
+- D-04 duplicate fixture decision.
+- D-05 test organization and brittle source-text test cleanup.
+- D-06 spec wording for descriptive matrix accessible labels.
 
 ## Verification status
 
 | Check | Status |
 |---|---|
-| Branch created from verified current `main` | PASS — GitHub branch creation confirmed |
-| Renderer source and test changes visible on branch | PASS — fetched back from GitHub |
-| Node test suite | NOT RUN in this environment |
-| Browser / screen-reader verification | NOT RUN |
-| CI workflow run for current commit | No push workflow run was returned |
+| Feature branch based on verified `main` | PASS — branch ancestry confirmed |
+| Changes fetched back from GitHub | PASS — current branch files inspected |
+| `npm test` / Node test suite | NOT YET RUN |
+| GitHub Actions on current branch head | No run returned for push-triggered commit |
+| Browser focus / keyboard checks | NOT RUN |
+| Screen-reader checks | NOT RUN |
+| Mobile Chrome / Safari checks | NOT RUN |
 | Full Phase 5B-1 acceptance | NOT COMPLETE |
 
-A code change and a test assertion are not proof that the test passed. The renderer tests must be executed in a Node.js environment, followed by browser and assistive-technology checks.
+A test assertion is not evidence that a test passed. No pass count is claimed in this report until the command or workflow actually runs and its output is inspected.
 
-## Remaining work
+## Next gates
 
-The application source still requires targeted review and remediation for focus management after navigation/re-rendering, dialog semantics and focus handling, mobile palette/drawer keyboard behavior, live announcements for changing status, reload/attempt recovery policy, submission lifecycle, numeric response normalization, asset failure handling, contrast, and the JEE Advanced marking-mode decision. Scope and priority must be reconciled against the complete audit source before final sign-off.
+1. Obtain an actual CI run for the branch and fix every failing test.
+2. Add and run browser-level tests for focus restoration, accessible names/grouping, modal behavior, drawer behavior, status announcements, navigation policy, import, attempt lifecycle and submission.
+3. Complete remaining audit findings in small commits.
+4. Record real browser/device/assistive-technology evidence; mark unavailable checks as not run.
+5. Fetch and review the complete branch diff before requesting user review.
 
-## Audit-source limitation
-
-The PDF named `Audit jee-test-app Phases 1-4.pdf` was discussed earlier, but it is not currently available in the active conversation file store. The findings listed in prior chat summaries are not a substitute for the source document. Reattach the PDF so every finding ID and its exact wording can be reconciled without guessing.
-
-## Next verification gate
-
-1. Reconcile every audit finding against the PDF and current source.
-2. Implement fixes in small commits on this branch.
-3. Run `node --test tests/*.test.js` and record the actual output.
-4. Add and run browser-level tests for keyboard navigation, focus restoration, dialog behavior, status announcements, mobile layout, attempt lifecycle, and paper import regression.
-5. Fetch the final branch diff and CI evidence before opening a draft PR for review.
+No merge or deployment is authorized by this report.
