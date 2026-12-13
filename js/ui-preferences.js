@@ -53,6 +53,7 @@
   }
   root.setUIPreference = set;
   root.renderPreferencesPanel = panel;
+  root.applyUIPreferences = apply;
   root.cycleTheme = function () { cycle("theme", ["system","light","dark"]); };
   root.cycleTextSize = function () { cycle("textSize", ["default","large","small"]); };
   root.cycleDensity = function () { cycle("density", ["comfortable","compact"]); };
