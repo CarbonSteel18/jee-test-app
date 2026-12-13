@@ -59,6 +59,7 @@
       if (!isFiniteNumber(s.wrong) || s.wrong > 0) err(path + ".wrong", "Must be a finite number less than or equal to zero.", "INVALID_MARKS");
       if (own(s, "partialPerCorrect") && (!isFiniteNumber(s.partialPerCorrect) || s.partialPerCorrect < 0)) err(path + ".partialPerCorrect", "Must be a finite number greater than or equal to zero.", "INVALID_MARKS");
       if (own(s, "wrongMode") && ["flat", "perOption"].indexOf(s.wrongMode) < 0) err(path + ".wrongMode", "Must be 'flat' or 'perOption'.", "INVALID_MARKING_MODE");
+      if (own(s, "partialMode") && s.partialMode !== "noPartialIfWrong") err(path + ".partialMode", "Must be 'noPartialIfWrong' when supplied.", "INVALID_PARTIAL_MODE");
     }
     if (!isObject(paper)) return { valid: false, errors: [{ path: "$", message: "Paper must be a JSON object.", code: "INVALID_ROOT" }], warnings: [] };
     if (paper.schemaVersion !== 1) err("schemaVersion", "Unsupported schema version. This application supports version 1.", "UNSUPPORTED_SCHEMA_VERSION");
