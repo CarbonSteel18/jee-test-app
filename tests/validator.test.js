@@ -233,3 +233,26 @@ test('rejects interactive matrices with more than 26 rows or columns', () => {
   const r = validator.validate(p);
   assert.equal(hasCode(r, 'MATRIX_SIZE_LIMIT'), true);
 });
+
+test('rejects missing asset placeholders in options and interactive matrix cells', () => {
+  const optionPaper = clone(fixture);
+  optionPaper.questions[0].options[0] = 'Option with {{ghost}}';
+  assert.equal(hasCode(validator.validate(optionPaper), 'MISSING_ASSET'), true);
+
+  const matrixPaper = clone(fixture);
+  const matrix = matrixPaper.questions.find(q => q.type === 'matrix');
+  matrix.matrix.left[0] = 'Row with {{ghost}}';
+  assert.equal(hasCode(validator.validate(matrixPaper), 'MISSING_ASSET'), true);
+
+  const rightPaper = clone(fixture);
+  const rightMatrix = rightPaper.questions.find(q => q.type === 'matrix');
+  rightMatrix.matrix.right[0] = 'Column with {{ghost}}';
+  assert.equal(hasCode(validator.validate(rightPaper), 'MISSING_ASSET'), true);
+});
+
+test('rejects sections containing zero questions', () => {
+  const p = clone(fixture);
+  p.sections.push({id:'empty-section',name:'Empty',subject:'Empty',questionCount:0});
+  const r = validator.validate(p);
+  assert.equal(hasCode(r, 'EMPTY_SECTION'), true);
+});
