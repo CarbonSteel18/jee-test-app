@@ -182,7 +182,8 @@ test('rejects obvious local and private-network HTTPS asset destinations', () =>
     'https://router.local/image.png',
     'https://[::1]/image.png'
   ].forEach(url => assert.equal(validator.safeAssetSource(url), false, url));
-  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png', ['example.org']), true);\n  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), false);
+  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png', ['example.org']), true);
+  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), false);
 });
 
 test('rejects interactive matrices with more than 26 rows or columns', () => {
