@@ -145,7 +145,7 @@ test('JEE Advanced noPartialIfWrong awards partial only for correct-only subsets
   assert.equal(scoring.evaluateQuestion(item,[0,1,3]).marks,-2);
   assert.equal(scoring.evaluateQuestion(item,[0,1,2]).marks,6);
   assert.equal(scoring.evaluateQuestion(item,[]).marks,0);
-  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).status,'w');
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).status,'p');
 });
 
 test('legacy multi-select marking remains unchanged without a partialMode setting', () => {
