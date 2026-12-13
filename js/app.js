@@ -112,7 +112,7 @@ function start(){
   Q.forEach(function(q, i){ A[i] = null; V[i] = false; M[i] = false; });
   cur = 0; V[0] = true; running = true;
   endAt = Date.now() + T.duration * 60000;
-  $("intro").hidden = true; $("test").hidden = false; $("ttl").textContent = T.title;
+  $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true; $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
   announcedTimeWarnings = {};
   timer = setInterval(tick, 1000); tick(); render();
 }
@@ -271,9 +271,23 @@ function show(q, a){
 }
 function finish(){
   if (!running) return;
-  running = false; clearInterval(timer);
+  var report;
+  try {
+    report = PaperScoring.evaluatePaper(T.sections, A, T.marking);
+  } catch (error) {
+    // Preserve the live attempt if scoring encounters malformed or corrupted state.
+    // Stop repeated timeout retries; the student can inspect/correct and retry.
+    clearInterval(timer); timer = null;
+    $("submitError").textContent = "The result could not be calculated. Your answers are still present in this page. Review the attempt and retry scoring. " + (error && error.message ? error.message : "");
+    $("submitError").hidden = false;
+    var retry = document.createElement("button");
+    retry.type = "button"; retry.className = "pri"; retry.textContent = "Retry scoring"; retry.onclick = finish;
+    $("submitError").appendChild(retry);
+    return;
+  }
+  running = false; clearInterval(timer); timer = null;
+  $("submitError").hidden = true;
   $("modal").hidden = true; $("test").hidden = true; $("result").hidden = false;
-  var report = PaperScoring.evaluatePaper(T.sections, A, T.marking);
   window.lastTestReport = report;
   var rv = "";
   Q.forEach(function(q, i){
