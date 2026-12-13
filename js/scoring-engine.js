@@ -25,7 +25,7 @@
     var key = q.type === "mcq" ? "mcq" : q.type === "multi" ? "multi" : "integer";
     var m = marking && marking[key];
     if (!m) throw new Error("Missing marking scheme for question " + (q.id || "?"));
-    return { c:m.c, w:m.w, p:0, wm:"perOption" };
+    return { c:m.c, w:m.w, p:0, wm:"perOption", pm:"standard" };
   }
   function evaluateQuestion(q, response, marking) {
     var mk = schemeFor(q, marking);
@@ -50,7 +50,7 @@
       if (!matrixAttempted) return result("u", 0, mk.c, 0, 0, false);
       var matrixExact = matrixWrong === 0 && matrixCorrect === q.ans.reduce(function (n, row) { return n + row.length; }, 0);
       if (matrixExact) return result("c", mk.c, mk.c, matrixCorrect, 0, true);
-      var matrixPartial = Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
+      var matrixPartial = mk.pm === "noPartialIfWrong" && matrixWrong > 0 ? 0 : Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
       var matrixPenaltyCount = matrixWrong === 0 ? 0 : (mk.wm === "flat" ? 1 : matrixWrong);
       var matrixMarks = round(matrixPartial + mk.w * matrixPenaltyCount);
       var matrixStatus = matrixMarks > 0 || (matrixCorrect > 0 && matrixWrong === 0) ? "p" : "w";
@@ -65,7 +65,7 @@
       var exact = incorrectSelected === 0 && correctSelected === correctSet.length;
       if (exact) return result("c", mk.c, mk.c, correctSelected, 0, true);
       var partialRate = finite(mk.p) && mk.p > 0 ? mk.p : 0;
-      var partial = Math.min(mk.c, partialRate * correctSelected);
+      var partial = mk.pm === "noPartialIfWrong" && incorrectSelected > 0 ? 0 : Math.min(mk.c, partialRate * correctSelected);
       var penaltyCount = incorrectSelected === 0 ? 0 : (mk.wm === "flat" ? 1 : incorrectSelected);
       var marks = round(partial + (mk.w * penaltyCount));
       var multiStatus = marks > 0 || (correctSelected > 0 && incorrectSelected === 0) ? "p" : "w";
