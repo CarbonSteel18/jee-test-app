@@ -55,8 +55,23 @@ function load(){
     })
     .catch(function(e){ showLoadError(e && e.message ? e.message : "An unexpected loading error occurred.", ["The application did not substitute the sample paper."]); });
 }
+var assetFallbackInstalled = false;
+function installAssetFallback(){
+  if (assetFallbackInstalled || !document || !document.addEventListener) return;
+  document.addEventListener("error", function(event){
+    var img = event.target;
+    if (!img || img.tagName !== "IMG" || !img.parentNode) return;
+    var fallback = document.createElement("span");
+    fallback.className = "asset-fallback";
+    fallback.setAttribute("role", "img");
+    fallback.setAttribute("aria-label", img.getAttribute("alt") || "Image unavailable");
+    fallback.textContent = img.getAttribute("alt") || "Image unavailable";
+    img.parentNode.replaceChild(fallback, img);
+  }, true);
+  assetFallbackInstalled = true;
+}
 function init(t, source){
-  T = t; Q = []; window.paperSource = source || { type:"sample", name:"Built-in sample" };
+  installAssetFallback();\n  T = t; Q = []; window.paperSource = source || { type:"sample", name:"Built-in sample" };
   T.sections.forEach(function(s, si){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
   });
