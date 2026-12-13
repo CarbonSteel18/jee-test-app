@@ -32,9 +32,7 @@ function checkPaper(file) {
 
 walk(testsDir);
 if (errors.length) {
-  console.error('Paper asset checks failed:\
-' + errors.join('\
-'));
+  console.error('Paper asset checks failed:' + String.fromCharCode(10) + errors.join(String.fromCharCode(10)));
   process.exitCode = 1;
 } else {
   console.log('Paper asset check passed.');
