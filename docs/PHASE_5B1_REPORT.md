@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Latest implementation commit verified:** `b1dd1767585af6afb949c488e580c61c5ba58e18`
+**Latest implementation commit verified:** `f796d0ec2fba9e325b4b8d8e1d9b0456cc85a823`
 
 ## Change-control
 
@@ -57,6 +57,16 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 - Normalization now throws if a missing asset placeholder reaches asset substitution rather than displaying a literal placeholder.
 - Files: `js/paper-validator.js`, `js/paper-engine.js`, `tests/validator.test.js`.
 
+### F-07 — matrix row labels in review output
+- Review output now uses the visible left-side row text instead of synthetic A/B/C row letters.
+- Empty rows explicitly display “Not attempted”.
+- File: `js/app.js`; regression assertions: `tests/app-shell.test.js`.
+
+### F-09 — navigation controls follow the policy module
+- Added a shared `canNavigateTo` wrapper around `NavigationPolicy.canNavigate`.
+- Section tabs, palette buttons and Previous disabled states now derive from the same policy decision, avoiding enabled controls that silently do nothing.
+- File: `js/app.js`; regression assertions: `tests/app-shell.test.js`.
+
 ### F-08 — palette contrast
 - Changed the white-on-red palette background to `#c0392b` and white-on-green to `#2e7d32`.
 - Added a computed contrast-ratio regression assertion targeting WCAG AA's 4.5:1 normal-text threshold.
@@ -79,7 +89,6 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 
 - F-06: remaining live announcement and assistive-technology verification.
 - F-07 matrix row labels in review output and empty-row wording.
-- F-09 all navigation control enabled states derived from the navigation policy.
 - F-10 attempt persistence/resume decision and implementation or explicit limitation.
 - F-11 safe submission error handling/retry.
 - F-12 numerical input normalization/feedback policy.
@@ -103,10 +112,10 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 |---|---|
 | Feature branch based on verified `main` | PASS — branch ancestry confirmed |
 | Changes fetched back from GitHub | PASS — current branch files inspected |
-| `npm test` / Node test suite | PASS — 78 tests, 78 pass, 0 fail (Node.js 22.23.5) |
+| `npm test` / Node test suite | PASS — 80 tests, 80 pass, 0 fail (Node.js 22.23.5) |
 | Initial CI run | FAIL — 70 pass, 5 fail; failures were stale/brittle assertions and missing matrix fieldset opening markup |
 | Follow-up CI run | PASS — run `49086406509`, job `150992742362`, 75/75 |
-| Latest CI run | PASS — run `49086580117`, job `150993280381`, commit `b1dd176`, 78/78 |
+| Latest CI run | PASS — run `49086702314`, job `150993680665`, commit `f796d0e`, 80/80 |
 | Browser focus / keyboard checks | NOT RUN |
 | Browser focus / keyboard checks | NOT RUN |
 | Screen-reader checks | NOT RUN |
