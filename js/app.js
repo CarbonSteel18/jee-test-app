@@ -125,22 +125,30 @@ function status(i){
   if (M[i]) return has(i) ? "amr" : "mr";
   return has(i) ? "ans" : "na";
 }
-function render(){
+function render(focusTarget){
   var q = Q[cur], sec = T.sections[q.s], mk = q.mk || T.marking[q.type];
   var tabs = "";
-  T.sections.forEach(function(s, si){ var blocked = T.nav && T.nav.free === false && si !== q.s; tabs += '<button type="button" aria-label="Go to ' + esc(s.name) + ' section" ' + (blocked ? 'disabled ' : '') + 'class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ')">' + esc(s.name) + '</button>'; });
+  T.sections.forEach(function(s, si){ var blocked = T.nav && T.nav.free === false && si !== q.s; tabs += '<button type="button" data-section-index="' + si + '" aria-label="Go to ' + esc(s.name) + ' section" ' + (si === q.s ? 'aria-current="step" ' : '') + (blocked ? 'disabled ' : '') + 'class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ', \'section\')">' + esc(s.name) + '</button>'; });
   $("tabs").innerHTML = tabs;
   $("prevBtn").disabled = !!(T.nav && T.nav.revisit === false);
 
-  var h = '<div class="qh"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + (TYPE[q.type] || "Question") + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
+  var h = '<div class="qh" id="questionHeading" tabindex="-1"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + (TYPE[q.type] || "Question") + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
   h += QuestionRenderer.render(q, A[cur]);
   $("qbox").innerHTML = h; $("qbox").scrollTop = 0; math($("qbox"));
   renderPal();
+  // Replacing navigation markup destroys the previously focused node. Restore
+  // focus to a meaningful destination after the new controls exist.
+  if (focusTarget === "palette") {
+    $("questionHeading").focus();
+  } else if (focusTarget === "section") {
+    var activeTab = $("tabs").querySelector('[data-section-index="' + q.s + '"]');
+    if (activeTab) activeTab.focus();
+  }
 }
 function firstOf(si){ for (var i = 0; i < Q.length; i++) if (Q[i].s === si) return i; return 0; }
 function renderPal(){
   var s = Q[cur].s, g = "", cnt = { nv:0, na:0, ans:0, mr:0, amr:0 };
-  Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) { var blocked = T.nav && T.nav.revisit === false && (i < cur || (V[i] && i !== cur)); g += '<button type="button" aria-label="Question ' + (q.n + 1) + ', ' + status(i) + '" ' + (blocked ? 'disabled ' : '') + 'class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ')">' + (q.n + 1) + '</button>'; } });
+  Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) { var blocked = T.nav && T.nav.revisit === false && (i < cur || (V[i] && i !== cur)); var statusNames = { nv:"Not visited", na:"Not answered", ans:"Answered", mr:"Marked for review", amr:"Answered and marked for review" }; g += '<button type="button" data-question-index="' + i + '" aria-label="Question ' + (q.n + 1) + ': ' + statusNames[status(i)] + '" ' + (i === cur ? 'aria-current="step" ' : '') + (blocked ? 'disabled ' : '') + 'class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ', \'palette\')">' + (q.n + 1) + '</button>'; } });
   $("pal").innerHTML = '<h2>' + esc(T.sections[s].name) + '</h2><div class="grid">' + g + '</div><div class="legend">' +
     '<div><span class="key ans">' + cnt.ans + '</span>Answered</div><div><span class="key na">' + cnt.na + '</span>Not answered</div>' +
     '<div><span class="key nv">' + cnt.nv + '</span>Not visited</div><div><span class="key mr">' + cnt.mr + '</span>Marked for review</div>' +
@@ -166,9 +174,9 @@ function pick(k){
   renderPal();
 }
 function setNum(v){ v = v.trim(); A[cur] = v === "" ? null : v; renderPal(); }
-function go(i){
+function go(i, focusTarget){
   if (!NavigationPolicy.canNavigate(cur, i, V, Q.map(function (question) { return question.s; }), T.nav)) return;
-  cur = i; V[i] = true; $("pal").className = ""; render();
+  cur = i; V[i] = true; $("pal").className = ""; render(focusTarget);
 }
 function saveNext(){ M[cur] = false; next(); }
 function markNext(){ M[cur] = true; next(); }
