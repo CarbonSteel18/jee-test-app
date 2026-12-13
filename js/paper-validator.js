@@ -13,7 +13,7 @@
     return q.answerType || "single";
   }
   function optionIndex(key) { return typeof key === "string" && /^[A-Z]$/.test(key) ? key.charCodeAt(0) - 65 : -1; }
-  function safeAssetSource(src) {
+  function safeAssetSource(src, allowedHosts) {
     if (!isString(src)) return false;
     var s = src.trim();
     if (/^https:\/\//i.test(s)) {
@@ -103,6 +103,13 @@
     var nav = cfg.navigation === undefined ? {} : cfg.navigation;
     if (!isObject(nav)) err("configuration.navigation", "Must be an object.", "INVALID_OBJECT");
     else ["freeSectionNavigation", "revisitQuestions"].forEach(function (k) { if (own(nav, k) && typeof nav[k] !== "boolean") err("configuration.navigation." + k, "Must be true or false.", "INVALID_BOOLEAN"); });
+    var assetPolicy = cfg.assetPolicy === undefined ? {} : cfg.assetPolicy;
+    if (!isObject(assetPolicy)) err("configuration.assetPolicy", "Must be an object.", "INVALID_OBJECT");
+    var allowedHosts = isObject(assetPolicy) && assetPolicy.allowedHosts !== undefined ? assetPolicy.allowedHosts : [];
+    if (!Array.isArray(allowedHosts) || !allowedHosts.every(function (h) { return typeof h === "string" && /^[a-z0-9.-]+$/i.test(h) && h.indexOf("..") < 0 && h[0] !== "." && h[h.length - 1] !== "."; })) {
+      err("configuration.assetPolicy.allowedHosts", "Must be an array of valid hostnames.", "INVALID_ASSET_HOST_ALLOWLIST");
+      allowedHosts = [];
+    }
     var defaults = cfg.defaultMarking;
     if (!isObject(defaults)) { err("configuration.defaultMarking", "Default marking object is required.", "REQUIRED_OBJECT"); defaults = {}; }
     Object.keys(defaults).forEach(function (k) { if (KINDS.indexOf(k) < 0) err("configuration.defaultMarking." + k, "Unknown answer kind.", "UNKNOWN_ANSWER_KIND"); else checkScheme(defaults[k], "configuration.defaultMarking." + k); });
@@ -130,7 +137,7 @@
       if (!/^[\w-]+$/.test(id)) err(path, "Asset IDs may contain only letters, digits, underscores and hyphens.", "INVALID_ASSET_ID");
       if (!isObject(a)) err(path, "Asset must be an object.", "INVALID_OBJECT");
       else {
-        if (!safeAssetSource(a.src)) err(path + ".src", "Use HTTPS, an assets/ relative path, a supported raster data URL, or a restricted safe SVG data URL.", "UNSAFE_ASSET_URL");
+        if (!safeAssetSource(a.src, allowedHosts)) err(path + ".src", "Use an existing assets/ path, an HTTPS host listed in configuration.assetPolicy.allowedHosts, or a size-limited supported image data URL.", "UNSAFE_ASSET_URL");
         if (a.alt !== undefined && typeof a.alt !== "string") err(path + ".alt", "Alt text must be a string.", "INVALID_TYPE");
       }
     });
