@@ -37,7 +37,7 @@ function math(el){ if (typeof renderMathInElement === "function") { try { render
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function showLoadError(title, details){
   $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
-  $("intro").innerHTML = '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';
+  $("intro").innerHTML = renderPreferencesPanel() + '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';
 }
 function load(){
   var p = new URLSearchParams(location.search).get("t");
@@ -86,7 +86,7 @@ function renderIntro(){
   var filePanel = '<div class="box"><h2>Import a paper</h2><p>Select a version-1 JEE paper JSON file. It is validated in this browser and is not uploaded to a server.</p><div class="file-import"><label for="paperFile">Choose JSON paper</label><input id="paperFile" type="file" accept=".json,application/json" onchange="importPaper(this)"></div><div class="import-help">Maximum file size: 5 MiB. Supported assets: HTTPS URLs, embedded supported image data, or <code>assets/</code> paths already hosted with this website. A relative asset path is not read from the folder containing your JSON file.</div></div>';
   var sections = '<div class="box"><h2>Paper preview</h2><div class="muted">' + sourceLabel + '</div><table class="preview-table"><thead><tr><th>Section</th><th>Questions</th><th>Maximum marks</th></tr></thead><tbody>' + sectionRows + '</tbody><tfoot><tr><th>Total</th><th>' + Q.length + '</th><th>' + totalMarks + '</th></tr></tfoot></table><p class="muted">Duration: ' + esc(T.duration) + ' minutes. The test submits automatically when time expires.</p>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>';
   $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
-  $("intro").innerHTML = filePanel + '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes.</div>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>' + sections + warningHtml +
+  $("intro").innerHTML = renderPreferencesPanel() + filePanel + '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes.</div>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>' + sections + warningHtml +
     '<div class="box"><h2>Marking</h2><table>' + rows + '</table></div>' +
     '<div class="box"><h2>Question palette</h2><div class="legend"><div><span class="key nv">1</span>Not visited</div><div><span class="key na">2</span>Not answered</div><div><span class="key ans">3</span>Answered</div><div><span class="key mr">4</span>Marked for review</div><div><span class="key amr">5</span>Answered and marked for review</div></div></div>' +
     '<button class="pri" onclick="start()">Start test</button>';
@@ -102,7 +102,7 @@ function importPaper(input){
 function showImportError(filename, errors){
   $("intro").hidden = false; $("test").hidden = true; $("result").hidden = true;
   var list = (errors || []).map(function(e){ return '<li><strong>' + esc(e.path || "$") + ':</strong> ' + esc(e.message || String(e)) + '</li>'; }).join("");
-  $("intro").innerHTML = '<div class="box"><h1>Paper import failed</h1><p>' + esc(filename || "Selected file") + ' could not be imported. No test has been started.</p><ul class="error-list">' + list + '</ul><div class="file-import"><label for="paperRetry">Choose another JSON file</label><input id="paperRetry" type="file" accept=".json,application/json" onchange="importPaper(this)"></div><p class="import-help">Nothing was uploaded or written to the application. Fix the paper file and try again.</p></div>';
+  $("intro").innerHTML = renderPreferencesPanel() + '<div class="box"><h1>Paper import failed</h1><p>' + esc(filename || "Selected file") + ' could not be imported. No test has been started.</p><ul class="error-list">' + list + '</ul><div class="file-import"><label for="paperRetry">Choose another JSON file</label><input id="paperRetry" type="file" accept=".json,application/json" onchange="importPaper(this)"></div><p class="import-help">Nothing was uploaded or written to the application. Fix the paper file and try again.</p></div>';
 }
 
 /* ---------- Test ---------- */
