@@ -29,19 +29,22 @@
         html += '<tr><th scope="row">' + rich(left) + '</th><td><div class="matrix-choices">';
         q.matrix.right.forEach(function (right, ci) {
           var selected = Array.isArray(answer) && Array.isArray(answer[ri]) && answer[ri].indexOf(ci) >= 0;
-          var rowLabel = String.fromCharCode(65 + ri), optionLabel = String.fromCharCode(65 + ci);
-          html += '<label class="matrix-choice"><input type="checkbox" ' + (selected ? 'checked ' : '') + 'aria-label="Match row ' + esc(rowLabel) + ' with option ' + esc(optionLabel) + '" onchange="pickMatrix(' + ri + ',' + ci + ')"><span><b>(' + optionLabel + ')</b> ' + rich(right) + '</span></label>';
+          var optionLabel = String.fromCharCode(65 + ci);
+          // The checkbox is inside a label containing the complete visible option text.
+          // Do not override that accessible name with a generic A/B/C-only aria-label.
+          html += '<label class="matrix-choice"><input type="checkbox" ' + (selected ? 'checked ' : '') + 'onchange="pickMatrix(' + ri + ',' + ci + ')"><span><b>(' + optionLabel + ')</b> ' + rich(right) + '</span></label>';
         });
         html += '</div></td></tr>';
       });
       html += '</tbody></table></div>';
     } else if (q.type === "integer") {
-      html += '<input id="num" type="text" inputmode="decimal" autocomplete="off" aria-label="Numerical answer" placeholder="Type your answer" value="' + esc(answer == null ? "" : answer) + '" oninput="setNum(this.value)">';
+      html += '<label for="num">Numerical answer</label><input id="num" type="text" inputmode="decimal" autocomplete="off" aria-label="Numerical answer" placeholder="Type your answer" value="' + esc(answer == null ? "" : answer) + '" oninput="setNum(this.value)">';
     } else {
       (q.opts || []).forEach(function (option, index) {
         var selected = q.type === "mcq" ? answer === index : (Array.isArray(answer) && answer.indexOf(index) >= 0);
         var optionLabel = String.fromCharCode(65 + index);
-        html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" aria-label="Option ' + esc(optionLabel) + '" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + optionLabel + ') ' + rich(option) + '</span></label>';
+        // The wrapping label supplies the accessible name, including the actual option text.
+        html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + optionLabel + ') ' + rich(option) + '</span></label>';
       });
     }
     return html;
