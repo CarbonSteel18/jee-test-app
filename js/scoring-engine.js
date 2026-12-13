@@ -22,7 +22,12 @@
   }
   function schemeFor(q, marking) {
     if (q.mk) return q.mk;
-    var key = q.type === "mcq" ? "mcq" : q.type === "multi" ? "multi" : "integer";
+    var key;
+    if (q.type === "mcq") key = "mcq";
+    else if (q.type === "multi") key = "multi";
+    else if (q.type === "integer") key = "integer";
+    else if (q.type === "matrix") throw new Error("Missing question-level marking scheme for matrix question " + (q.id || "?"));
+    else throw new Error("Unsupported normalized question type: " + q.type);
     var m = marking && marking[key];
     if (!m) throw new Error("Missing marking scheme for question " + (q.id || "?"));
     return { c:m.c, w:m.w, p:0, wm:"perOption", pm:"standard" };
@@ -53,7 +58,7 @@
       var matrixPartial = mk.pm === "noPartialIfWrong" && matrixWrong > 0 ? 0 : Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
       var matrixPenaltyCount = matrixWrong === 0 ? 0 : (mk.wm === "flat" ? 1 : matrixWrong);
       var matrixMarks = round(matrixPartial + mk.w * matrixPenaltyCount);
-      var matrixStatus = matrixMarks > 0 || (matrixCorrect > 0 && matrixWrong === 0) ? "p" : "w";
+      var matrixStatus = matrixCorrect > 0 ? "p" : "w";
       return result(matrixStatus, matrixMarks, mk.c, matrixCorrect, matrixWrong, true);
     }
     if (q.type === "multi") {
@@ -68,7 +73,7 @@
       var partial = mk.pm === "noPartialIfWrong" && incorrectSelected > 0 ? 0 : Math.min(mk.c, partialRate * correctSelected);
       var penaltyCount = incorrectSelected === 0 ? 0 : (mk.wm === "flat" ? 1 : incorrectSelected);
       var marks = round(partial + (mk.w * penaltyCount));
-      var multiStatus = marks > 0 || (correctSelected > 0 && incorrectSelected === 0) ? "p" : "w";
+      var multiStatus = correctSelected > 0 ? "p" : "w";
       return result(multiStatus, marks, mk.c, correctSelected, incorrectSelected, true);
     }
     if (q.type === "integer") {
