@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Latest implementation commit verified:** `687046bd37efff5d06fe0c7a0b137d651f00b79c`
+**Latest implementation commit verified:** `84b04804f0b56fde27388aee116c1cd161acf33e`
 
 ## Change-control
 
@@ -85,11 +85,17 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 - Added GitHub Actions workflow `.github/workflows/ci.yml` using Node.js 22.
 - Files: `package.json`, `.github/workflows/ci.yml`.
 
+### F-13 — optional JEE Advanced partial-marking mode
+- Added schema-v1 `partialMode: "noPartialIfWrong"` as a backward-compatible opt-in.
+- For non-exact multiple-select responses, any incorrect selection suppresses the partial-credit component while the configured penalty still applies. Correct-only subsets can still receive partial credit; exact sets receive full marks.
+- Validator rejects unknown modes; normalized questions carry the mode to the scoring engine.
+- Added truth-table tests and documented the opt-in formula in the technical specification.
+- Files: `schemas/paper.schema.json`, `js/paper-validator.js`, `js/paper-engine.js`, `js/scoring-engine.js`, `tests/scoring.test.js`, `tests/validator.test.js`, `docs/TECHNICAL_SPEC.md`.
+
 ## Not yet implemented / not signed off
 
 - F-06: remaining live announcement and assistive-technology verification.
 - F-07 matrix row labels in review output and empty-row wording.
-- F-13 optional JEE Advanced `noPartialIfWrong` scoring mode and truth-table tests.
 - F-14 sanitizer transformation warnings.
 - F-15 DOM-backed sanitizer corpus tests in a browser-capable test environment.
 - F-16 broken image fallback and asset policy checks.
@@ -109,11 +115,12 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 |---|---|
 | Feature branch based on verified `main` | PASS — branch ancestry confirmed |
 | Changes fetched back from GitHub | PASS — current branch files inspected |
-| `npm test` / Node test suite | PASS — 85 tests, 85 pass, 0 fail (Node.js 22.23.5) |
+| `npm test` / Node test suite | PASS — 88 tests, 88 pass, 0 fail (Node.js 22.23.5) on implementation commit `84b0480` |
 | Initial CI run | FAIL — 70 pass, 5 fail; failures were stale/brittle assertions and missing matrix fieldset opening markup |
 | Follow-up CI run | PASS — run `49086406509`, job `150992742362`, 75/75 |
 | Subsequent CI run | PASS — run `49086702314`, job `150993680665`, 80/80 |
-| Latest CI run | PASS — run `49086968609`, job `150994570686`, commit `687046b`, 85/85 |
+| Numeric/attempt tranche | PASS — run `49086968609`, job `150994570686`, 85/85 |
+| JEE Advanced scoring tranche | PASS — run `49087168166`, job `150995243358`, 88/88 |
 | Browser focus / keyboard checks | NOT RUN |
 | Browser focus / keyboard checks | NOT RUN |
 | Screen-reader checks | NOT RUN |
