@@ -85,7 +85,7 @@ test('applies question marking before section marking before paper defaults', ()
   p.metadata.totalMarks = 31;
   const r = engine.parse(p);
   assert.equal(r.ok, true, JSON.stringify(r.errors));
-  assert.deepEqual(r.test.sections[0].questions[0].mk, { c:5, w:-2, p:0, wm:'perOption' });
+  assert.deepEqual(r.test.sections[0].questions[0].mk, { c:5, w:-2, p:0, wm:'perOption', pm:'standard' });
   assert.equal(r.test.sections[0].questions[1].mk.c, 6);
 });
 
