@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { JSDOM } = require('jsdom');
+global.DOMParser = new JSDOM('').window.DOMParser;
 require('../js/paper-validator.js');
 require('../js/paper-engine.js');
 const renderer = require('../js/question-renderer.js');
