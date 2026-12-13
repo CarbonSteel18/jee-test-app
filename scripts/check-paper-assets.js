@@ -19,9 +19,9 @@ function checkPaper(file) {
   catch (error) { errors.push(file + ': invalid JSON (' + error.message + ')'); return; }
   for (const [id, asset] of Object.entries(paper.assets || {})) {
     if (!asset || typeof asset.src !== 'string') continue;
-    const match = asset.src.match(/^\\/?(?:\\.\\/)?(assets\\/[A-Za-z0-9_./-]+)$/);
-    if (!match) continue;
-    const target = path.resolve(root, match[1]);
+    const localPath = asset.src.replace(/^\\.?\\//, '');
+    if (!localPath.startsWith('assets/')) continue;
+    const target = path.resolve(root, localPath);
     if (!target.startsWith(path.join(root, 'assets') + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
       errors.push(path.relative(root, file) + ': asset ' + id + ' points to missing file ' + asset.src);
     }
