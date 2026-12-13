@@ -100,3 +100,18 @@ test('navigation and countdown expose readable assistive-technology status', () 
   assert.ok(app.includes('5 minutes remaining.'));
   assert.ok(app.includes('aria-current="step"'));
 });
+
+test('all navigation controls derive disabled states from NavigationPolicy', () => {
+  assert.ok(app.includes('function canNavigateTo(i)'));
+  assert.ok(app.includes('var blocked = !canNavigateTo(firstOf(si))'));
+  assert.ok(app.includes('$("prevBtn").disabled = cur === 0 || !canNavigateTo(cur - 1)'));
+  assert.ok(app.includes('var blocked = !canNavigateTo(i)'));
+  assert.ok(app.includes('if (!canNavigateTo(i)) return'));
+});
+
+test('matrix review uses visible left-row labels and marks empty rows as not attempted', () => {
+  assert.ok(app.includes('function plainText(value)'));
+  assert.ok(app.includes('plainText(q.matrix.left[ri])'));
+  assert.ok(app.includes('(matches || "Not attempted")'));
+  assert.ok(app.includes('return rowName + " → "'));
+});
