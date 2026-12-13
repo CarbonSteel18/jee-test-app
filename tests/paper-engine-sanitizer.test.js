@@ -4,7 +4,7 @@ const { JSDOM } = require('jsdom');
 
 const dom = new JSDOM('');
 global.DOMParser = dom.window.DOMParser;
-require('../js/paper-validator.js');
+const validator = require('../js/paper-validator.js');
 const engine = require('../js/paper-engine.js');
 const fs = require('node:fs');
 const path = require('node:path');
