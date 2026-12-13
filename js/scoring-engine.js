@@ -8,6 +8,18 @@
       !(typeof value === "string" && value.trim() === "") &&
       !(Array.isArray(value) && value.length === 0);
   }
+  function normalizeNumericResponse(value) {
+    var original = String(value == null ? "" : value).trim();
+    if (original === "") return { valid:true, empty:true, value:null, changed:false };
+    var normalized = original.replace(/\u2212/g, "-");
+    var commas = (normalized.match(/,/g) || []).length;
+    if (commas === 1 && normalized.indexOf(".") < 0) normalized = normalized.replace(",", ".");
+    var pattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    if (!pattern.test(normalized) || !Number.isFinite(Number(normalized))) {
+      return { valid:false, empty:false, value:null, changed:normalized !== original, message:"Use digits 0–9, an optional sign, a decimal point and an optional exponent. A single comma is treated as a decimal point." };
+    }
+    return { valid:true, empty:false, value:normalized, changed:normalized !== original };
+  }
   function schemeFor(q, marking) {
     if (q.mk) return q.mk;
     var key = q.type === "mcq" ? "mcq" : q.type === "multi" ? "multi" : "integer";
@@ -104,6 +116,6 @@
     return { total:total, maxMarks:maximum, sections:sectionResults, subjects:Object.keys(subjects).sort().map(function (k) { return subjects[k]; }), questions:questionResults, counts:totals };
   }
   function serialize(report) { return JSON.stringify(report); }
-  root.PaperScoring = { evaluateQuestion:evaluateQuestion, evaluatePaper:evaluatePaper, serialize:serialize };
+  root.PaperScoring = { evaluateQuestion:evaluateQuestion, evaluatePaper:evaluatePaper, serialize:serialize, normalizeNumericResponse:normalizeNumericResponse };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PaperScoring;
 })(typeof globalThis !== "undefined" ? globalThis : this);
