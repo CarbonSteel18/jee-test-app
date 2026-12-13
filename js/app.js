@@ -253,11 +253,20 @@ document.addEventListener("keydown", trapSubmitModalKeydown);
 function score(i){
   return PaperScoring.evaluateQuestion(Q[i], A[i], T.marking);
 }
+function plainText(value){
+  return String(value == null ? "" : value).replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+}
 function show(q, a){
   if (a === null || a === undefined || (Array.isArray(a) && !a.length)) return "Not attempted";
   if (q.type === "mcq") return "(" + String.fromCharCode(65 + a) + ")";
   if (q.type === "multi") return a.map(function(k){ return "(" + String.fromCharCode(65 + k) + ")"; }).join(", ");
-  if (q.type === "matrix") return a.map(function(row,ri){ return String.fromCharCode(65+ri) + "→" + (row || []).map(function(k){ return String.fromCharCode(65+k); }).join("+"); }).join("; ");
+  if (q.type === "matrix") return a.map(function(row,ri){
+    var rowName = plainText(q.matrix.left[ri]) || "Row " + (ri + 1);
+    var matches = (row || []).map(function(k){ return String.fromCharCode(65 + k); }).join("+");
+    return rowName + " → " + (matches || "Not attempted");
+  }).join("; ");
   return a;
 }
 function finish(){
