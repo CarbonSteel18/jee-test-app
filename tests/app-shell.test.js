@@ -72,3 +72,31 @@ test('palette red and green foreground combinations meet WCAG AA normal-text con
   assert.ok(contrast('#c0392b', '#ffffff') >= 4.5);
   assert.ok(contrast('#2e7d32', '#ffffff') >= 4.5);
 });
+
+test('submit confirmation exposes dialog semantics, initial focus, focus trap and Escape return', () => {
+  assert.ok(html.includes('role="dialog" aria-modal="true" aria-labelledby="modalTitle"'));
+  assert.ok(app.includes('id="modalTitle"'));
+  assert.ok(app.includes('$("modalCancel").focus()'));
+  assert.ok(app.includes('function closeSubmitModal()'));
+  assert.ok(app.includes('function trapSubmitModalKeydown(event)'));
+  assert.ok(app.includes('event.key === "Escape"'));
+  assert.ok(app.includes('$("submitBtn").focus()'));
+});
+
+test('mobile palette is removed from the closed tab order and has expanded, backdrop and Escape behavior', () => {
+  assert.ok(html.includes('aria-controls="pal" aria-expanded="false"'));
+  assert.ok(html.includes('id="palBackdrop" hidden'));
+  assert.ok(html.includes('visibility:hidden'));
+  assert.ok(app.includes('$("pal").inert = !!(mobile && !open)'));
+  assert.ok(app.includes('$("palBackdrop").hidden = !(mobile && open)'));
+  assert.ok(app.includes('function closePal()'));
+  assert.ok(app.includes('event.key === "Escape"'));
+});
+
+test('navigation and countdown expose readable assistive-technology status', () => {
+  assert.ok(html.includes('id="timeStatus" class="sr-only" role="status" aria-live="polite"'));
+  assert.ok(html.includes('aria-label="Time remaining" aria-live="off"'));
+  assert.ok(app.includes('10 minutes remaining.'));
+  assert.ok(app.includes('5 minutes remaining.'));
+  assert.ok(app.includes('aria-current="step"'));
+});
