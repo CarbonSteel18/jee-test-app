@@ -71,7 +71,8 @@ function installAssetFallback(){
   assetFallbackInstalled = true;
 }
 function init(t, source){
-  installAssetFallback();\n  T = t; Q = []; window.paperSource = source || { type:"sample", name:"Built-in sample" };
+  installAssetFallback();
+  T = t; Q = []; window.paperSource = source || { type:"sample", name:"Built-in sample" };
   T.sections.forEach(function(s, si){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
   });
