@@ -50,6 +50,29 @@
     }
     return false;
   }
+  function inspectMarkup(value, path, warnings) {
+    if (typeof value !== "string" || typeof DOMParser === "undefined") return;
+    var doc;
+    try { doc = new DOMParser().parseFromString("<body>" + value + "</body>", "text/html"); }
+    catch (_) { return; }
+    var allowed = { B:1, STRONG:1, I:1, EM:1, U:1, SUB:1, SUP:1, P:1, BR:1, UL:1, OL:1, LI:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1, DIV:1, SPAN:1, IMG:1 };
+    var removedTags = Object.create(null), removedAttributes = Object.create(null);
+    Array.prototype.slice.call(doc.body.querySelectorAll("*")).forEach(function (el) {
+      if (!allowed[el.tagName]) removedTags[el.tagName.toLowerCase()] = true;
+      Array.prototype.slice.call(el.attributes).forEach(function (attr) {
+        var keep = el.tagName === "IMG" && ["src", "alt", "title"].indexOf(attr.name) >= 0;
+        var safeClass = attr.name === "class" && ((el.tagName === "TABLE" && attr.value === "mt") || (el.tagName === "DIV" && attr.value === "passage"));
+        if (!keep && !safeClass) removedAttributes[attr.name.toLowerCase()] = true;
+      });
+    });
+    var tags = Object.keys(removedTags), attrs = Object.keys(removedAttributes);
+    if (tags.length || attrs.length) {
+      var parts = [];
+      if (tags.length) parts.push("tags " + tags.map(function (x) { return "<" + x + ">"; }).join(", "));
+      if (attrs.length) parts.push("attributes " + attrs.join(", "));
+      warnings.push({ path:path, code:"MARKUP_WILL_BE_SANITIZED", message:"Rich text contains unsupported " + parts.join(" and ") + "; these will be removed or converted to plain text.", tags:tags, attributes:attrs });
+    }
+  }
   function validate(paper) {
     var errors = [], warnings = [];
     function err(path, message, code) { errors.push({ path: path, message: message, code: code || "INVALID_FIELD" }); }
@@ -120,6 +143,8 @@
       else { var passageAssetRe = /\{\{([\w-]+)\}\}/g, passageAssetMatch; while ((passageAssetMatch = passageAssetRe.exec(passages[id].text))) if (!own(assets, passageAssetMatch[1])) err("passages." + id + ".text", "References missing asset '" + passageAssetMatch[1] + "'.", "MISSING_ASSET"); }
     });
 
+    function inspectField(value, fieldPath) { inspectMarkup(value, fieldPath, warnings); }
+    Object.keys(passages).forEach(function (id) { if (isObject(passages[id])) inspectField(passages[id].text, "passages." + id + ".text"); });
     var questions = paper.questions, ids = Object.create(null), maxMarks = 0;
     if (!Array.isArray(questions) || !questions.length) { err("questions", "At least one question is required.", "REQUIRED_ARRAY"); questions = []; }
     questions.forEach(function (q, i) {
@@ -134,6 +159,9 @@
       var kind = answerKind(q);
       if (KINDS.indexOf(kind) < 0) err(path + ".answerType", "Must be single, multiple or numerical.", "INVALID_ANSWER_TYPE");
       if (q.type !== "assertion" && !isString(q.statement)) err(path + ".statement", "A non-empty statement is required.", "REQUIRED_STRING");
+      ["statement", "passage", "assertion", "reason", "solution"].forEach(function (field) { inspectField(q[field], path + "." + field); });
+      if (Array.isArray(q.options)) q.options.forEach(function (value, oi) { inspectField(value, path + ".options[" + oi + "]"); });
+      if (isObject(q.matrix)) ["left", "right"].forEach(function (side) { if (Array.isArray(q.matrix[side])) q.matrix[side].forEach(function (value, ci) { inspectField(value, path + ".matrix." + side + "[" + ci + "]"); }); });
       if (q.type === "assertion") {
         if (!isString(q.assertion)) err(path + ".assertion", "Assertion text is required.");
         if (!isString(q.reason)) err(path + ".reason", "Reason text is required.");
