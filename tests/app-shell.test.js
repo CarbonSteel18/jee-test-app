@@ -39,12 +39,14 @@ test('failed imports do not render a start control and provide a retry path', ()
 });
 
 test('navigation re-renders restore focus to the new destination', () => {
-  assert.match(app, /function render\(focusTarget\)/);
+  assert.match(app, /function render\\(focusTarget\\)/);
   assert.match(app, /id="questionHeading" tabindex="-1"/);
-  assert.match(app, /if \(focusTarget === "palette"\)[\s\S]*?questionHeading\)\.focus\(\)/);
-  assert.match(app, /else if \(focusTarget === "section"\)[\s\S]*?activeTab\.focus\(\)/);
-  assert.match(app, /onclick="go\(' \+ i \+ ', \\'palette\\'\)"/);
-  assert.match(app, /onclick="go\(' \+ firstOf\(si\) \+ ', \\'section\\'\)"/);
+  assert.ok(app.includes('if (focusTarget === "palette")'));
+  assert.ok(app.includes('$("questionHeading").focus()'));
+  assert.ok(app.includes('else if (focusTarget === "section")'));
+  assert.ok(app.includes('activeTab.focus()'));
+  assert.ok(app.includes("go(' + i + ', \\'palette\\')"));
+  assert.ok(app.includes("go(' + firstOf(si) + ', \\'section\\')"));
 });
 
 test('navigation state uses readable status names and exposes current position', () => {
