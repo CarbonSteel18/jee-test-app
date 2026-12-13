@@ -2,7 +2,7 @@
 
 **Status:** Living implementation specification through Phase 5 implementation (acceptance pending)
 
-**Baseline:** Existing `main` branch, commit `05633e9a80fce2ebf8f731c8b3cd6186efb215dc`
+**Baseline:** `main` after Phase 5A merge, commit `05d6cf23e06d6b959e52f82d3caa4b397230037a`
 
 ## Revision history
 
@@ -12,6 +12,8 @@
 | Phase 2 | Loader and validation | Strict JSON loading, semantic validation and normalization |
 | Phase 3 | Scoring | Deterministic scoring and subject-wise aggregation |
 | Phase 4 | Rendering and navigation | Dedicated question rendering, matrix matching, shared passages and navigation policy |
+| Phase 5A | Local paper import | Browser-local JSON import and preflight validation; no server upload |
+| Phase 5B-1 | Audit remediation | Accessibility, navigation, scoring and validation corrections; browser acceptance remains pending |
 | Audit remediation | Security and correctness hardening | Renderer sanitization, asset destination checks, matrix bounds and scoring status edge cases |
 
 ## 1. Purpose
@@ -303,7 +305,10 @@ Use small deterministic fixtures, including:
 
 Test the scoring model with a hand-calculated truth table before integrating it into the UI. Browser tests must cover start, answer, revisit, clear, mark-for-review, submit, timeout, result review, reload and mobile layout.
 
-## 10. Known issues to fix from the supplied implementation
+## 10. Historical implementation issues (superseded)
+
+> Historical record: the following list described the supplied pre-Phase-2 implementation. It is retained for traceability and must not be read as a list of current defects. Current finding status is tracked in `docs/PHASE_5B1_REPORT.md`.
+
 
 1. The legacy loader never invokes the parser.
 2. Parser output has `marking: {}`, incompatible with the legacy engine.
@@ -339,4 +344,4 @@ Test the scoring model with a hand-calculated truth table before integrating it 
 - Interactive matrix questions use `type: "matrix"`, `answerType: "multiple"`, `matrix.left`, `matrix.right`, and `matrix.answer` (one array of right-side option keys per left-side row). Each side is limited to 26 entries because the current answer-key and display-label format uses A–Z. Legacy table-plus-options matrix questions remain supported as single-choice questions.
 - Matrix marking uses the question's `correct`, `wrong`, `partialPerCorrect`, and `wrongMode` values. Each correct selected pair earns `partialPerCorrect`; each incorrect selected pair applies the configured flat or per-option penalty; unanswered rows are not penalized; total marks are capped at `correct`; an exact complete match earns the full `correct` award. A matrix with no selected matches is unattempted.
 - `freeSectionNavigation: false` disables direct section jumps while preserving sequential progression. `revisitQuestions: false` prevents backward navigation and reopening previously visited questions.
-- Native radio, checkbox and button controls must remain keyboard operable and expose accessible labels. Matrix rows use row headers and each match checkbox has a descriptive accessible label.
+- Native radio, checkbox and button controls must remain keyboard operable and expose accessible labels. Choice sets and matrix match controls are grouped with the question as their accessible context; each checkbox's accessible name includes its visible option text. Matrix review output uses the visible left-row label and identifies empty rows as not attempted.
