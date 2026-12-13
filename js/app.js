@@ -220,7 +220,7 @@ function finish(){
   var subjectRows = report.subjects.map(function(o){
     return "<tr><td>" + esc(o.subject) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correct + "</td><td>" + o.partial + "</td><td>" + o.wrong + "</td></tr>";
   }).join("");
-  $("result").innerHTML = '<div class="box"><h1>' + esc(T.title) + '</h1><div class="big">' + report.total + ' / ' + report.maxMarks + '</div>' +
+  $("result").innerHTML = renderPreferencesPanel() + '<div class="box"><h1>' + esc(T.title) + '</h1><div class="big">' + report.total + ' / ' + report.maxMarks + '</div>' +
     '<div class="muted">Correct: ' + report.counts.correct + ' · Partial: ' + report.counts.partial + ' · Wrong: ' + report.counts.wrong + ' · Unattempted: ' + report.counts.unattempted + '</div></div>' +
     '<div class="box"><h2>Section performance</h2><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
     '<div class="box"><h2>Subject performance</h2><table><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th></tr>' + subjectRows + '</table></div>' +
