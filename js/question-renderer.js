@@ -24,7 +24,7 @@
     }
     html += '<div class="qt" id="questionText">' + rich(q.q) + '</div>';
     if (q.type === "matrix") {
-      html += '<div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th scope="col">' + rich(q.matrix.leftTitle) + '</th><th scope="col">' + rich(q.matrix.rightTitle) + '</th></tr></thead><tbody>';
+      html += '<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend><div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th scope="col">' + rich(q.matrix.leftTitle) + '</th><th scope="col">' + rich(q.matrix.rightTitle) + '</th></tr></thead><tbody>';
       q.matrix.left.forEach(function (left, ri) {
         html += '<tr><th scope="row">' + rich(left) + '</th><td><div class="matrix-choices">';
         q.matrix.right.forEach(function (right, ci) {
