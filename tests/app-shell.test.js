@@ -115,3 +115,13 @@ test('matrix review uses visible left-row labels and marks empty rows as not att
   assert.ok(app.includes('(matches || "Not attempted")'));
   assert.ok(app.includes('return rowName + " → "'));
 });
+
+test('submission scoring failures preserve the attempt and provide a retry action', () => {
+  assert.ok(html.includes('id="submitError" class="notice error-list" role="alert"'));
+  const finish = app.slice(app.indexOf('function finish()'), app.indexOf('window.addEventListener("beforeunload"'));
+  assert.ok(finish.includes('try {'));
+  assert.ok(finish.includes('PaperScoring.evaluatePaper(T.sections, A, T.marking)'));
+  assert.ok(finish.includes('Your answers are still present in this page'));
+  assert.ok(finish.includes('retry.textContent = "Retry scoring"'));
+  assert.ok(finish.indexOf('catch (error)') < finish.indexOf('running = false'));
+});
