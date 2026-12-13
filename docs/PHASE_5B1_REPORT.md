@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Current commit at report update:** `0042e942ebae1656fb6620a2cb1f02f867480f33`
+**Latest implementation commit verified:** `b1dd1767585af6afb949c488e580c61c5ba58e18`
 
 ## Change-control
 
@@ -36,6 +36,22 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 - Section navigation restores focus to the active section tab after the tabs are rebuilt.
 - Files: `js/app.js`, `tests/app-shell.test.js`.
 
+### F-04 — submit confirmation dialog (implemented in markup/source; browser verification pending)
+- Added `role="dialog"`, `aria-modal="true"`, and an accessible dialog name.
+- Initial focus moves to “Go back”; Tab/Shift+Tab are trapped within the dialog; Escape closes it; focus returns to the Submit button.
+- Files: `index.html`, `js/app.js`, `tests/app-shell.test.js`.
+
+### F-05 — closed mobile palette drawer (implemented in markup/source; device verification pending)
+- Closed drawer uses `visibility:hidden` and the `inert` property on mobile so hidden controls leave the tab order.
+- Added `aria-expanded`, `aria-controls`, backdrop/outside-tap close, and Escape-to-close behavior.
+- Files: `index.html`, `js/app.js`, `tests/app-shell.test.js`.
+
+### F-06 — readable navigation and time status (partially implemented)
+- Palette button names use human-readable status text; current question and section expose `aria-current="step"`.
+- Countdown is excluded from per-second live announcements; polite status announcements are emitted at 10 and 5 minutes remaining.
+- Files: `index.html`, `js/app.js`, `tests/app-shell.test.js`.
+- Full screen-reader behavior and other status-only state announcements remain to be verified.
+
 ### F-03 — missing asset placeholders in rendered fields
 - Extended validation to inspect option strings and matrix left/right cells for missing asset placeholders.
 - Normalization now throws if a missing asset placeholder reaches asset substitution rather than displaying a literal placeholder.
@@ -61,9 +77,7 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 
 ## Not yet implemented / not signed off
 
-- F-04 accessible submit dialog.
-- F-05 mobile palette drawer hidden/inert state, expanded state, backdrop and Escape handling.
-- F-06 live status/time announcements and complete navigation state semantics.
+- F-06: remaining live announcement and assistive-technology verification.
 - F-07 matrix row labels in review output and empty-row wording.
 - F-09 all navigation control enabled states derived from the navigation policy.
 - F-10 attempt persistence/resume decision and implementation or explicit limitation.
@@ -89,9 +103,10 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 |---|---|
 | Feature branch based on verified `main` | PASS — branch ancestry confirmed |
 | Changes fetched back from GitHub | PASS — current branch files inspected |
-| `npm test` / Node test suite | PASS — 75 tests, 75 pass, 0 fail (Node.js 22.23.5) |
+| `npm test` / Node test suite | PASS — 78 tests, 78 pass, 0 fail (Node.js 22.23.5) |
 | Initial CI run | FAIL — 70 pass, 5 fail; failures were stale/brittle assertions and missing matrix fieldset opening markup |
-| Follow-up CI run | PASS — run `49086406509`, job `150992742362`, commit `0042e942` |
+| Follow-up CI run | PASS — run `49086406509`, job `150992742362`, 75/75 |
+| Latest CI run | PASS — run `49086580117`, job `150993280381`, commit `b1dd176`, 78/78 |
 | Browser focus / keyboard checks | NOT RUN |
 | Browser focus / keyboard checks | NOT RUN |
 | Screen-reader checks | NOT RUN |
