@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Current commit at report update:** `0991c49fbaaa443eedae372f5929d57cfaa41c18`
+**Current commit at report update:** `0042e942ebae1656fb6620a2cb1f02f867480f33`
 
 ## Change-control
 
@@ -89,8 +89,10 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 |---|---|
 | Feature branch based on verified `main` | PASS — branch ancestry confirmed |
 | Changes fetched back from GitHub | PASS — current branch files inspected |
-| `npm test` / Node test suite | NOT YET RUN |
-| GitHub Actions on current branch head | No run returned for push-triggered commit |
+| `npm test` / Node test suite | PASS — 75 tests, 75 pass, 0 fail (Node.js 22.23.5) |
+| Initial CI run | FAIL — 70 pass, 5 fail; failures were stale/brittle assertions and missing matrix fieldset opening markup |
+| Follow-up CI run | PASS — run `49086406509`, job `150992742362`, commit `0042e942` |
+| Browser focus / keyboard checks | NOT RUN |
 | Browser focus / keyboard checks | NOT RUN |
 | Screen-reader checks | NOT RUN |
 | Mobile Chrome / Safari checks | NOT RUN |
@@ -100,10 +102,9 @@ A test assertion is not evidence that a test passed. No pass count is claimed in
 
 ## Next gates
 
-1. Obtain an actual CI run for the branch and fix every failing test.
-2. Add and run browser-level tests for focus restoration, accessible names/grouping, modal behavior, drawer behavior, status announcements, navigation policy, import, attempt lifecycle and submission.
-3. Complete remaining audit findings in small commits.
-4. Record real browser/device/assistive-technology evidence; mark unavailable checks as not run.
-5. Fetch and review the complete branch diff before requesting user review.
+1. Add and run browser-level tests for focus restoration, accessible names/grouping, modal behavior, drawer behavior, status announcements, navigation policy, import, attempt lifecycle and submission.
+2. Complete remaining audit findings in small commits.
+3. Record real browser/device/assistive-technology evidence; mark unavailable checks as not run.
+4. Fetch and review the complete branch diff before requesting user review.
 
 No merge or deployment is authorized by this report.
