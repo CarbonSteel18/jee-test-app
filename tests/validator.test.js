@@ -182,7 +182,7 @@ test('rejects obvious local and private-network HTTPS asset destinations', () =>
     'https://router.local/image.png',
     'https://[::1]/image.png'
   ].forEach(url => assert.equal(validator.safeAssetSource(url), false, url));
-  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), true);
+  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png', ['example.org']), true);\n  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), false);
 });
 
 test('rejects interactive matrices with more than 26 rows or columns', () => {
@@ -224,4 +224,15 @@ test('accepts the optional JEE Advanced partial mode and rejects unknown modes',
   const rejected = clone(fixture);
   rejected.configuration.defaultMarking.multiple.partialMode = 'partialEvenIfWrong';
   assert.equal(hasCode(validator.validate(rejected), 'INVALID_PARTIAL_MODE'), true);
+});
+
+test('enforces HTTPS asset host allowlists and embedded image size caps', () => {
+  const p = clone(fixture);
+  p.configuration.assetPolicy = { allowedHosts: ['images.example.org'] };
+  p.assets.remote = { src: 'https://cdn.images.example.org/diagram.png', alt: 'Diagram' };
+  assert.equal(validator.validate(p).valid, true, JSON.stringify(validator.validate(p).errors));
+  p.assets.remote.src = 'https://unlisted.example.net/diagram.png';
+  assert.equal(hasCode(validator.validate(p), 'UNSAFE_ASSET_URL'), true);
+  assert.equal(validator.safeAssetSource('data:image/png;base64,' + 'A'.repeat(1400000)), false);
+  assert.equal(validator.safeAssetSource('data:image/png;base64,' + 'A'.repeat(100)), true);
 });
