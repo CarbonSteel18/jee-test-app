@@ -120,6 +120,10 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 - Technical specification now describes question-context grouping and visible option text in the accessible name.
 - File: `docs/TECHNICAL_SPEC.md`.
 
+### D-03 — Phase 4 evidence report (partially addressed)
+- Added `docs/PHASE_4_REPORT.md` to record automated evidence separately from real-browser and assistive-technology checks.
+- Keyboard, screen-reader, Chrome/Safari device and mobile rows are explicitly marked NOT RUN. D-03 remains open until those sessions are performed and recorded.
+
 ## Not yet implemented / not signed off
 
 - F-06: remaining live announcement and assistive-technology verification.
