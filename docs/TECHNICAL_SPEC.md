@@ -127,6 +127,18 @@ The multiple-select formula is frozen for schema version 1 as follows:
 
 The default when `partialPerCorrect` is omitted is zero. The default when `wrongMode` is omitted is `perOption`. These defaults preserve the legacy multiple-select behaviour when partial credit is not configured.
 
+An optional schema-v1 extension, `partialMode: "noPartialIfWrong"`, supports the JEE Advanced-style multiple-select rule. When supplied, a non-exact response that contains any incorrect selection receives **no partial-credit component**; the configured wrong penalty still applies using `wrongMode`. Correct-only subsets may still receive partial credit, and an exact set match still receives the full award. When `partialMode` is omitted, the frozen formula above remains unchanged. Unsupported `partialMode` values are validation errors.
+
+Example truth table for `correct: 6`, `wrong: -2`, `partialPerCorrect: 1`, `wrongMode: "flat"`, `partialMode: "noPartialIfWrong"`, with correct options A/B/C:
+
+| Response | Result |
+|---|---:|
+| A, B, C | +6 |
+| A, B | +2 |
+| A, B, D | −2 |
+| Blank | 0 (unattempted) |
+
+
 Do not assume that a field name alone defines the formula. At minimum, test: exact match, missing correct choices only, one or more incorrect choices, mixed correct/incorrect selections, empty response, and flat versus per-option penalty. Scores must never exceed the question's maximum award unless the schema explicitly permits bonus marks.
 
 `metadata.totalMarks` is to mean the sum of maximum attainable marks across all questions after override resolution. It is not the sum of possible penalties or expected scores. This definition must be enforced and shown consistently.
