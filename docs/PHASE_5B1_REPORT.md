@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Latest implementation commit verified:** `33e0cf7c9244ccd2f4e738ef00611c2248239d54`
+**Latest implementation commit verified:** pending final CI run for sanitizer and asset remediation.
 
 ## Change-control
 
@@ -123,6 +123,28 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 ### D-03 — Phase 4 evidence report (partially addressed)
 - Added `docs/PHASE_4_REPORT.md` to record automated evidence separately from real-browser and assistive-technology checks.
 - Keyboard, screen-reader, Chrome/Safari device and mobile rows are explicitly marked NOT RUN. D-03 remains open until those sessions are performed and recorded.
+
+### F-14 — explicit rich-text sanitization warnings
+- Validator inspects authored HTML with a DOM parser and returns path-specific `MARKUP_WILL_BE_SANITIZED` warnings listing unsupported tags and attributes.
+- The hosted-paper and local-import preview already renders validator warnings before test start, so authors are told what will be stripped or converted to text.
+- The allowed markup remains intentionally narrow: basic emphasis, paragraphs, lists, sub/sup, tables, div/span, and images with safe sources. Attributes are limited to safe image `src`, `alt`, `title`, and the two existing presentation classes.
+- Files: `js/paper-validator.js`, `tests/paper-engine-sanitizer.test.js`.
+
+### F-15 — exercise the DOM sanitizer path
+- Added `jsdom` as a development dependency and installed it in CI.
+- Added a DOM-based sanitizer corpus covering active elements, event attributes, unsafe links, SVG/MathML, embedded documents, forms, style payloads and data-URL images; added preservation checks for `sub`/`sup`.
+- Added a safe fallback when `DOMParser` is unavailable: escape the entire input as text rather than using a tag-stripping regex that could leave malformed fragments.
+- Tests exercise the DOMParser path under jsdom. This is not equivalent to Chrome/Safari's HTML parsers; real-browser mutation-XSS testing remains unperformed.
+- Files: `js/paper-engine.js`, `package.json`, `.github/workflows/ci.yml`, `tests/paper-engine-sanitizer.test.js`, `tests/question-renderer.test.js`.
+
+### F-16 — image asset policy and broken-image fallback
+- HTTPS image hosts are rejected unless explicitly listed in `configuration.assetPolicy.allowedHosts`; exact hosts and their subdomains are accepted. An omitted allowlist means no external HTTPS hosts are accepted.
+- Embedded raster data URLs are capped at approximately 1 MiB decoded size; SVG data URLs are capped at 128 KiB and remain subject to the restricted SVG policy.
+- Added a repository-time check for every local `assets/` reference in JSON papers under `tests/`; the check runs as part of `npm test`.
+- Added a delegated image-load error handler that replaces failed images with an accessible text fallback using the image's alt text.
+- Limitation: browser-local imports cannot inspect arbitrary sibling files beside the selected JSON. Relative paths resolve against the deployed application; the intro screen documents this. Runtime load failures use the accessible fallback.
+- DNS resolution is not performed by the client-side validator. Only explicitly allowlisted HTTPS hostnames pass, but the browser cannot prove where an allowlisted hostname resolves.
+- Files: `js/paper-validator.js`, `js/app.js`, `index.html`, `schemas/paper.schema.json`, `scripts/check-paper-assets.js`, `tests/validator.test.js`, `tests/asset-fallback.test.js`.
 
 ## Not yet implemented / not signed off
 
