@@ -120,7 +120,8 @@
         "correct": { "type": "number", "exclusiveMinimum": 0 },
         "wrong": { "type": "number", "maximum": 0 },
         "wrongMode": { "enum": ["flat", "perOption"] },
-        "partialPerCorrect": { "type": "number", "minimum": 0 }
+        "partialPerCorrect": { "type": "number", "minimum": 0 },
+        "partialMode": { "enum": ["noPartialIfWrong"] }
       },
       "additionalProperties": false
     },
