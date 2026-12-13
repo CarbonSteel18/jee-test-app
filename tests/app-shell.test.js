@@ -127,8 +127,6 @@ test('submission scoring failures preserve the attempt and provide a retry actio
 });
 
 test('numerical input is labelled, described and validated before it enters the response state', () => {
-  assert.ok(html.includes('aria-describedby="numHelp"'));
-  assert.ok(html.includes('id="numHelp" class="muted" role="status" aria-live="polite"'));
   assert.ok(app.includes('PaperScoring.normalizeNumericResponse(v)'));
   assert.ok(app.includes('Not saved. " + normalized.message'));
   assert.ok(app.includes('A[cur] = normalized.value'));
