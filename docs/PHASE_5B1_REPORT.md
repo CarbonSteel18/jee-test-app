@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Latest implementation commit verified:** `84b04804f0b56fde27388aee116c1cd161acf33e`
+**Latest implementation commit verified:** `33e0cf7c9244ccd2f4e738ef00611c2248239d54`
 
 ## Change-control
 
@@ -92,6 +92,34 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 - Added truth-table tests and documented the opt-in formula in the technical specification.
 - Files: `schemas/paper.schema.json`, `js/paper-validator.js`, `js/paper-engine.js`, `js/scoring-engine.js`, `tests/scoring.test.js`, `tests/validator.test.js`, `docs/TECHNICAL_SPEC.md`.
 
+### F-19 — partial-response classification
+- Multi-select and matrix responses with at least one correct selection are classified as partially correct even when the net score is zero or negative; marks remain unchanged.
+- Added zero-net truth-table regressions.
+- Files: `js/scoring-engine.js`, `tests/scoring.test.js`.
+
+### F-20 — renderer trust boundary and unknown marking types
+- Renderer sanitizes rich text internally when the paper engine is present and escapes content when used independently.
+- Scoring now explicitly rejects unsupported normalized question types; matrix questions without a question-level marking scheme fail explicitly rather than falling through to integer defaults.
+- Files: `js/question-renderer.js`, `js/scoring-engine.js`, `tests/question-renderer.test.js`, `tests/scoring.test.js`.
+
+### D-02 — technical specification history
+- Updated the baseline commit and revision history; marked the old implementation issue list as historical/superseded.
+- Updated the matrix accessible-label contract to match current visible row and option text.
+- File: `docs/TECHNICAL_SPEC.md`.
+
+### D-04 — duplicate fixtures
+- Consolidated validator tests on `tests/example-paper.json` and removed the byte-identical `tests/fixtures/example-paper.json`.
+- File: `tests/validator.test.js`; deleted duplicate fixture.
+
+### D-05 — test organization
+- Moved navigation-policy tests into `tests/navigation-policy.test.js`.
+- Renderer tests live in `tests/question-renderer.test.js`; removed duplicate renderer and brittle source-contract tests from the validator suite.
+- Files: `tests/navigation-policy.test.js`, `tests/validator.test.js`.
+
+### D-06 — matrix accessibility wording
+- Technical specification now describes question-context grouping and visible option text in the accessible name.
+- File: `docs/TECHNICAL_SPEC.md`.
+
 ## Not yet implemented / not signed off
 
 - F-06: remaining live announcement and assistive-technology verification.
@@ -115,12 +143,13 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 |---|---|
 | Feature branch based on verified `main` | PASS — branch ancestry confirmed |
 | Changes fetched back from GitHub | PASS — current branch files inspected |
-| `npm test` / Node test suite | PASS — 88 tests, 88 pass, 0 fail (Node.js 22.23.5) on implementation commit `84b0480` |
+| `npm test` / Node test suite | PASS — 87 tests, 87 pass, 0 fail (Node.js 22.23.5) on implementation commit `33e0cf7` |
 | Initial CI run | FAIL — 70 pass, 5 fail; failures were stale/brittle assertions and missing matrix fieldset opening markup |
 | Follow-up CI run | PASS — run `49086406509`, job `150992742362`, 75/75 |
 | Subsequent CI run | PASS — run `49086702314`, job `150993680665`, 80/80 |
 | Numeric/attempt tranche | PASS — run `49086968609`, job `150994570686`, 85/85 |
 | JEE Advanced scoring tranche | PASS — run `49087168166`, job `150995243358`, 88/88 |
+| Documentation/test organization and F-19/F-20 tranche | PASS — run `49087432744`, job `150996084482`, 87/87 |
 | Browser focus / keyboard checks | NOT RUN |
 | Browser focus / keyboard checks | NOT RUN |
 | Screen-reader checks | NOT RUN |
