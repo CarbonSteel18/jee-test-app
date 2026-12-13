@@ -5,7 +5,7 @@
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Latest implementation commit verified:** `f796d0ec2fba9e325b4b8d8e1d9b0456cc85a823`
+**Latest implementation commit verified:** `687046bd37efff5d06fe0c7a0b137d651f00b79c`
 
 ## Change-control
 
@@ -89,9 +89,6 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 
 - F-06: remaining live announcement and assistive-technology verification.
 - F-07 matrix row labels in review output and empty-row wording.
-- F-10 attempt persistence/resume decision and implementation or explicit limitation.
-- F-11 safe submission error handling/retry.
-- F-12 numerical input normalization/feedback policy.
 - F-13 optional JEE Advanced `noPartialIfWrong` scoring mode and truth-table tests.
 - F-14 sanitizer transformation warnings.
 - F-15 DOM-backed sanitizer corpus tests in a browser-capable test environment.
@@ -112,10 +109,11 @@ The audit explicitly says it did not run Chrome or Safari, physical-device respo
 |---|---|
 | Feature branch based on verified `main` | PASS — branch ancestry confirmed |
 | Changes fetched back from GitHub | PASS — current branch files inspected |
-| `npm test` / Node test suite | PASS — 80 tests, 80 pass, 0 fail (Node.js 22.23.5) |
+| `npm test` / Node test suite | PASS — 85 tests, 85 pass, 0 fail (Node.js 22.23.5) |
 | Initial CI run | FAIL — 70 pass, 5 fail; failures were stale/brittle assertions and missing matrix fieldset opening markup |
 | Follow-up CI run | PASS — run `49086406509`, job `150992742362`, 75/75 |
-| Latest CI run | PASS — run `49086702314`, job `150993680665`, commit `f796d0e`, 80/80 |
+| Subsequent CI run | PASS — run `49086702314`, job `150993680665`, 80/80 |
+| Latest CI run | PASS — run `49086968609`, job `150994570686`, commit `687046b`, 85/85 |
 | Browser focus / keyboard checks | NOT RUN |
 | Browser focus / keyboard checks | NOT RUN |
 | Screen-reader checks | NOT RUN |
