@@ -24,7 +24,7 @@ function harness({ stored = null, systemDark = false } = {}) {
     },
     matchMedia() {
       return {
-        matches: systemDark,
+        matches: currentSystemDark,
         addEventListener(_event, callback) { listeners.push(callback); }
       };
     }
