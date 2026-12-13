@@ -62,8 +62,8 @@ test('legacy embedded sample remains valid in the original app contract', () => 
   const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
   assert.match(app, /var SAMPLE =/);
   assert.ok(app.includes('if (!params.has("t")) { init(SAMPLE); return; }'));
-  assert.match(app, /PaperEngine\\.parse\\(paper\\)/);
-  assert.match(html, /<script src="js\\/app\\.js"><\\/script>/);
+  assert.ok(app.includes("PaperEngine.parse(paper)"));
+  assert.ok(html.includes('<script src="js/app.js"></script>'));
 });
 
 test('requires all paper metadata and positive duration/total values', () => {
