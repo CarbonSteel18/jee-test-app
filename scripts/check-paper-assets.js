@@ -19,7 +19,7 @@ function checkPaper(file) {
   catch (error) { errors.push(file + ': invalid JSON (' + error.message + ')'); return; }
   for (const [id, asset] of Object.entries(paper.assets || {})) {
     if (!asset || typeof asset.src !== 'string') continue;
-    const localPath = asset.src.replace(/^\\.?\\//, '');
+    let localPath = asset.src;\n    if (localPath.startsWith('./')) localPath = localPath.slice(2);\n    if (localPath.startsWith('/')) localPath = localPath.slice(1);
     if (!localPath.startsWith('assets/')) continue;
     const target = path.resolve(root, localPath);
     if (!target.startsWith(path.join(root, 'assets') + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
