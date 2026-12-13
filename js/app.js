@@ -40,8 +40,10 @@ function showLoadError(title, details){
   $("intro").innerHTML = '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';
 }
 function load(){
-  var p = new URLSearchParams(location.search).get("t");
-  if (!p) { init(SAMPLE); return; }
+  var params = new URLSearchParams(location.search);
+  if (!params.has("t")) { init(SAMPLE); return; }
+  var p = params.get("t");
+  if (p === "") { showLoadError("The paper filename is empty.", ["Remove the empty t parameter or provide a valid paper filename."]); return; }
   if (!/^[\w-]+\.json$/.test(p)) { showLoadError("The paper filename is invalid.", ["Use a filename containing only letters, numbers, underscores or hyphens, ending in .json."]); return; }
   fetch("tests/" + encodeURIComponent(p), { cache:"no-store" })
     .then(function(r){ if (!r.ok) throw new Error("Paper request failed (HTTP " + r.status + ")."); return r.text(); })
