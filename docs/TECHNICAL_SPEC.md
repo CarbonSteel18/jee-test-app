@@ -1,6 +1,6 @@
 # JEE Test App — Technical Specification and Acceptance Plan
 
-**Status:** Living implementation specification through Phase 4
+**Status:** Living implementation specification through Phase 5 implementation (acceptance pending)
 
 **Baseline:** Existing `main` branch, commit `05633e9a80fce2ebf8f731c8b3cd6186efb215dc`
 
@@ -209,10 +209,23 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 - Useful error report with field/question location.
 - No server upload requirement for basic local use.
 
+**Implementation contract**
+- The introduction screen accepts a local `.json` file using the browser File API.
+- The maximum imported JSON file size is 5 MiB (5 × 1024 × 1024 bytes). Oversized files are rejected before parsing.
+- Imported JSON is parsed and validated by the same `PaperEngine.parse` pipeline as repository-hosted papers; no alternate validation rules are permitted.
+- The preflight preview shows paper title, metadata where available, duration, total question count, section-wise question counts, section-wise maximum marks, total maximum marks, marking summary, and validator warnings.
+- Validation errors show the exact schema/semantic field path and message. No Start action is shown after a failed import.
+- Supported asset sources are HTTPS URLs accepted by the existing asset policy, supported embedded raster image data URLs, restricted safe SVG data URLs, and `assets/` paths that already exist relative to the deployed application.
+- A relative `assets/` path is resolved against the website, not the folder containing the selected JSON file. Local sibling files and arbitrary filesystem paths are not read. Papers needing local images must embed supported image data or use hosted assets.
+- Import is local and ephemeral: the file is not uploaded, stored remotely, or written into the repository. Reloading the page discards the imported paper.
+- The built-in sample and query-string hosted-paper workflows remain available.
+
 **Exit criteria**
 - Valid paper can be imported and started without a Git commit.
-- Invalid paper cannot be started.
+- Invalid paper cannot be started and produces field/question-path errors.
+- Files over 5 MiB are rejected before parsing.
 - Importing does not overwrite the original fixture or application files.
+- Asset support and unsupported local-path behavior are clearly disclosed.
 
 ### Phase 6 — Generation workflow and deployment hardening
 **Scope**
@@ -250,6 +263,8 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 - Do not rely on `Image.onload` as a security validator.
 - Handle fetch failures, malformed JSON, unsupported schema versions and validation errors distinctly.
 - Avoid silently falling back from a selected paper to the embedded sample.
+- Local JSON import must enforce the documented 5 MiB file-size limit before parsing.
+- Local import must not upload the paper or write to application/repository files.
 - Prevent duplicate submission and timer races.
 - Keep scoring independent of UI state and DOM.
 - Ensure review output uses the same canonical answer/marking logic as the live test.
