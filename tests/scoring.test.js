@@ -152,3 +152,20 @@ test('legacy multi-select marking remains unchanged without a partialMode settin
   const item = q('multi',[0,1,2],{c:6,w:-2,p:1,wm:'flat'});
   assert.equal(scoring.evaluateQuestion(item,[0,1,3]).marks,0);
 });
+
+test('mixed multi-select with zero net marks is still classified as partially correct', () => {
+  const result = scoring.evaluateQuestion(q('multi',[0,1],{c:4,w:-1,p:1,wm:'flat'}),[0,2]);
+  assert.equal(result.marks,0);
+  assert.equal(result.status,'p');
+});
+
+test('mixed matrix response with zero net marks is still classified as partially correct', () => {
+  const result = scoring.evaluateQuestion(q('matrix',[[0,1]],{c:4,w:-1,p:1,wm:'flat'}),[[0,2]]);
+  assert.equal(result.marks,0);
+  assert.equal(result.status,'p');
+});
+
+test('unknown question types and matrix questions without question-level marking fail explicitly', () => {
+  assert.throws(() => scoring.evaluateQuestion(q('unknown',0,{c:4,w:-1}),0), /Unsupported normalized question type/);
+  assert.throws(() => scoring.evaluateQuestion({type:'matrix',ans:[[0]]},[[0]],legacy), /Missing question-level marking scheme for matrix/);
+});
