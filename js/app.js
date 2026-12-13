@@ -181,7 +181,21 @@ function pick(k){
   }
   renderPal();
 }
-function setNum(v){ v = v.trim(); A[cur] = v === "" ? null : v; renderPal(); }
+function setNum(v){
+  var normalized = PaperScoring.normalizeNumericResponse(v);
+  if (normalized.empty) {
+    A[cur] = null;
+    $("numHelp").textContent = "";
+  } else if (!normalized.valid) {
+    A[cur] = null;
+    $("numHelp").textContent = "Not saved. " + normalized.message;
+  } else {
+    A[cur] = normalized.value;
+    if ($("num").value !== normalized.value) $("num").value = normalized.value;
+    $("numHelp").textContent = normalized.changed ? "Input normalized to " + normalized.value + "." : "";
+  }
+  renderPal();
+}
 function canNavigateTo(i){
   return NavigationPolicy.canNavigate(cur, i, V, Q.map(function (question) { return question.s; }), T.nav);
 }
