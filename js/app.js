@@ -27,7 +27,7 @@ var SAMPLE = {
 };
 
 /* ---------- State ---------- */
-var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false;
+var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false, announcedTimeWarnings = {};
 var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Numerical answer", matrix:"Matrix match" };
 function $(id){ return document.getElementById(id); }
 function sign(n){ return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); }
@@ -113,12 +113,17 @@ function start(){
   cur = 0; V[0] = true; running = true;
   endAt = Date.now() + T.duration * 60000;
   $("intro").hidden = true; $("test").hidden = false; $("ttl").textContent = T.title;
+  announcedTimeWarnings = {};
   timer = setInterval(tick, 1000); tick(); render();
 }
 function tick(){
   var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
   var h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
   $("clock").textContent = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  if ((left === 600 || left === 300) && !announcedTimeWarnings[left]) {
+    announcedTimeWarnings[left] = true;
+    $("timeStatus").textContent = left === 600 ? "10 minutes remaining." : "5 minutes remaining.";
+  }
   if (left === 0) finish();
 }
 function has(i){ var a = A[i]; if (a === null || a === undefined || a === "") return false; if (Q[i] && Q[i].type === "matrix") return Array.isArray(a) && a.some(function (row) { return Array.isArray(row) && row.length > 0; }); return !(Array.isArray(a) && !a.length); }
@@ -138,6 +143,7 @@ function render(focusTarget){
   h += QuestionRenderer.render(q, A[cur]);
   $("qbox").innerHTML = h; $("qbox").scrollTop = 0; math($("qbox"));
   renderPal();
+  syncPaletteAccessibility();
   // Replacing navigation markup destroys the previously focused node. Restore
   // focus to a meaningful destination after the new controls exist.
   if (focusTarget === "palette") {
@@ -185,16 +191,62 @@ function markNext(){ M[cur] = true; next(); }
 function next(){ if (cur < Q.length - 1) go(cur + 1); else render(); }
 function prev(){ if (cur > 0 && !(T.nav && T.nav.revisit === false)) go(cur - 1); }
 function clearAns(){ A[cur] = null; M[cur] = false; render(); }
-function togglePal(){ var p = $("pal"); p.className = p.className ? "" : "open"; }
+function syncPaletteAccessibility(){
+  var mobile = window.matchMedia && window.matchMedia("(max-width: 800px)").matches;
+  var open = $("pal").classList.contains("open");
+  $("pal").inert = !!(mobile && !open);
+  $("palBackdrop").hidden = !(mobile && open);
+  $("pbtn").setAttribute("aria-expanded", mobile && open ? "true" : "false");
+}
+function closePal(){
+  $("pal").className = "";
+  syncPaletteAccessibility();
+  if (window.matchMedia && window.matchMedia("(max-width: 800px)").matches) $("pbtn").focus();
+}
+function togglePal(){
+  var p = $("pal"), opening = !p.classList.contains("open");
+  p.className = opening ? "open" : "";
+  syncPaletteAccessibility();
+  if (opening) {
+    var firstQuestion = p.querySelector("button:not([disabled])");
+    if (firstQuestion) firstQuestion.focus();
+  } else $("pbtn").focus();
+}
+document.addEventListener("keydown", function(event){
+  if (event.key === "Escape" && $("pal").classList.contains("open")) { event.preventDefault(); closePal(); }
+});
+window.addEventListener("resize", function(){
+  if (window.matchMedia && !window.matchMedia("(max-width: 800px)").matches) $("pal").className = "";
+  syncPaletteAccessibility();
+});
 
 /* ---------- Submit ---------- */
 function askSubmit(){
   var a = 0, m = 0;
   Q.forEach(function(q, i){ if (has(i)) a++; if (M[i]) m++; });
-  $("mbody").innerHTML = '<h2>Submit the test?</h2><p>Answered: ' + a + ' of ' + Q.length + '<br>Not answered: ' + (Q.length - a) + '<br>Marked for review: ' + m + '</p>' +
-    '<button onclick="$(\'modal\').hidden=true">Go back</button> <button class="danger" onclick="finish()">Submit</button>';
+  $("mbody").innerHTML = '<h2 id="modalTitle">Submit the test?</h2><p>Answered: ' + a + ' of ' + Q.length + '<br>Not answered: ' + (Q.length - a) + '<br>Marked for review: ' + m + '</p>' +
+    '<button id="modalCancel" type="button" onclick="closeSubmitModal()">Go back</button> <button class="danger" type="button" onclick="finish()">Submit</button>';
   $("modal").hidden = false;
+  $("modalCancel").focus();
 }
+function closeSubmitModal(){
+  $("modal").hidden = true;
+  $("submitBtn").focus();
+}
+function trapSubmitModalKeydown(event){
+  if ($("modal").hidden) return;
+  if (event.key === "Escape") { event.preventDefault(); closeSubmitModal(); return; }
+  if (event.key !== "Tab") return;
+  var controls = $("mbody").querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  if (!controls.length) { event.preventDefault(); $("mbody").focus(); return; }
+  var first = controls[0], last = controls[controls.length - 1];
+  if (event.shiftKey && (document.activeElement === first || !$("mbody").contains(document.activeElement))) {
+    event.preventDefault(); last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !$("mbody").contains(document.activeElement))) {
+    event.preventDefault(); first.focus();
+  }
+}
+document.addEventListener("keydown", trapSubmitModalKeydown);
 function score(i){
   return PaperScoring.evaluateQuestion(Q[i], A[i], T.marking);
 }
