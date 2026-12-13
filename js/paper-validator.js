@@ -41,7 +41,8 @@
     }
     if (/^(\.\/|\/)?assets\/[a-zA-Z0-9_./-]+$/.test(s) && !s.split("/").some(function (p) { return p === ".."; })) return true;
     if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(s)) return s.length <= 1398200;
-    if (/^data:image\/svg\+xml(?:;charset=utf-8)?,/i.test(s)) {\n      if (s.length > 131072) return false;
+    if (/^data:image\/svg\+xml(?:;charset=utf-8)?,/i.test(s)) {
+      if (s.length > 131072) return false;
       var raw;
       try { raw = decodeURIComponent(s.slice(s.indexOf(",") + 1)); } catch (_) { return false; }
       if (/<\s*(script|foreignObject|iframe|object|embed|style|a|image|use|animate|set)\b|\bon[a-z]+\s*=|(?:href|xlink:href)\s*=|url\s*\(|@import|<!ENTITY|<!DOCTYPE/i.test(raw)) return false;
