@@ -38,7 +38,7 @@
       });
       html += '</tbody></table></div></fieldset>';
     } else if (q.type === "integer") {
-      html += '<label for="num">Numerical answer</label><input id="num" type="text" inputmode="decimal" autocomplete="off" aria-label="Numerical answer" placeholder="Type your answer" value="' + esc(answer == null ? "" : answer) + '" oninput="setNum(this.value)">';
+      html += '<label for="num">Numerical answer</label><input id="num" type="text" inputmode="decimal" autocomplete="off" aria-label="Numerical answer" aria-describedby="numHelp" placeholder="Type your answer" value="' + esc(answer == null ? "" : answer) + '" oninput="setNum(this.value)"><p id="numHelp" class="muted" role="status" aria-live="polite"></p>';
     } else {
       html += '<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend>';
       (q.opts || []).forEach(function (option, index) {
