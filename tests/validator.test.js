@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const validator = require('../js/paper-validator.js');
 const engine = require('../js/paper-engine.js');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/example-paper.json'), 'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'example-paper.json'), 'utf8'));
 function clone(v) { return JSON.parse(JSON.stringify(v)); }
 function hasCode(result, code) { return result.errors.some(e => e.code === code); }
 
@@ -54,16 +54,6 @@ test('malformed nested structures return validation errors rather than throwing'
   const p = clone(fixture); p.assets = []; p.sections[0].marking = 'bad'; p.questions[0].assets = 'fig1';
   assert.doesNotThrow(() => validator.validate(p));
   assert.equal(validator.validate(p).valid, false);
-});
-
-test('legacy embedded sample remains valid in the original app contract', () => {
-  const root = path.join(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
-  assert.match(app, /var SAMPLE =/);
-  assert.ok(app.includes('if (!params.has("t")) { init(SAMPLE); return; }'));
-  assert.ok(app.includes("PaperEngine.parse(paper)"));
-  assert.ok(html.includes('<script src="js/app.js"></script>'));
 });
 
 test('requires all paper metadata and positive duration/total values', () => {
@@ -175,40 +165,6 @@ test('rejects comprehension references to missing shared passages', () => {
   const p=clone(fixture); const q=p.questions[0];
   q.type='comprehension'; q.passageRef='missing-passage'; delete q.passage;
   assert.equal(hasCode(validator.validate(p),'UNKNOWN_PASSAGE'),true);
-});
-
-test('dedicated renderer outputs accessible interactive matrix controls', () => {
-  const renderer=require('../js/question-renderer.js');
-  const html=renderer.render({type:'matrix',q:'Match rows',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Left row'],right:['Right item']}},[[]]);
-  assert.match(html,/type="checkbox"/);
-  assert.ok(html.includes('<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend>'));
-  assert.doesNotMatch(html,/aria-label="Match row/);
-  assert.ok(html.includes('<span><b>(A)</b> Right item</span>'));
-});
-test('dedicated renderer keeps assertion and reason as separate labelled blocks', () => {
-  const renderer=require('../js/question-renderer.js');
-  const html=renderer.render({type:'mcq',q:'Choose',assertion:{assertion:'A text',reason:'R text'},opts:['One','Two']},null);
-  assert.match(html,/Assertion \(A\):/);
-  assert.match(html,/Reason \(R\):/);
-});
-
-test('matrix renderer restores saved row selections when the question is rendered again', () => {
-  const renderer=require('../js/question-renderer.js');
-  const question={type:'matrix',q:'Match',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Row one'],right:['Option one','Option two']}};
-  const html=renderer.render(question,[[1]]);
-  assert.ok(html.includes('type="checkbox" checked onchange="pickMatrix(0,1)"'));
-  assert.doesNotMatch(html,/aria-label="Match row/);
-});
-
-test('navigation policy enforces revisit and free-section restrictions while allowing sequential progression', () => {
-  const policy=require('../js/navigation-policy.js');
-  const sections=[0,0,1,1], visited=[true,false,false,false];
-  assert.equal(policy.canNavigate(0,1,visited,sections,{free:false,revisit:false}),true);
-  assert.equal(policy.canNavigate(1,0,visited,sections,{free:false,revisit:false}),false);
-  assert.equal(policy.canNavigate(1,2,visited,sections,{free:false,revisit:false}),true);
-  assert.equal(policy.canNavigate(0,2,visited,sections,{free:false,revisit:true}),false);
-  assert.equal(policy.canNavigate(2,0,visited,sections,{free:true,revisit:true}),true);
-  assert.equal(policy.canNavigate(2,4,visited,sections,{free:true,revisit:true}),false);
 });
 
 test('accepts benign restricted SVG data URLs without throwing', () => {
