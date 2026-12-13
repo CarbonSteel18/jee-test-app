@@ -183,7 +183,7 @@ test('dedicated renderer outputs accessible interactive matrix controls', () => 
   assert.match(html,/type="checkbox"/);
   assert.ok(html.includes('<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend>'));
   assert.doesNotMatch(html,/aria-label="Match row/);
-  assert.match(html,/<span><b>\\(A\\)<\\/b> Right item<\\/span>/);
+  assert.ok(html.includes('<span><b>(A)</b> Right item</span>'));
 });
 test('dedicated renderer keeps assertion and reason as separate labelled blocks', () => {
   const renderer=require('../js/question-renderer.js');
@@ -196,7 +196,7 @@ test('matrix renderer restores saved row selections when the question is rendere
   const renderer=require('../js/question-renderer.js');
   const question={type:'matrix',q:'Match',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Row one'],right:['Option one','Option two']}};
   const html=renderer.render(question,[[1]]);
-  assert.match(html,/type="checkbox" checked onchange="pickMatrix\\(0,1\\)"/);
+  assert.ok(html.includes('type="checkbox" checked onchange="pickMatrix(0,1)"'));
   assert.doesNotMatch(html,/aria-label="Match row/);
 });
 
