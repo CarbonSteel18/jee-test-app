@@ -64,6 +64,61 @@ footer .sp{flex:1}
  footer button{flex:1 1 40%}
  footer .sp{display:none}
 }
+
+/* ---------- Appearance system: themes, density, typography and responsive polish ---------- */
+:root{color-scheme:light;--page:#f3f5f8;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#e6ebf2;--text:#1c2430;--muted:#596579;--border:#d5dbe3;--border-soft:#e3e7ed;--accent:#1d4f91;--accent-soft:#e9f1fb;--danger:#c0392b;--success:#3a9d4b;--shadow:0 12px 34px rgba(17,30,50,.12)}
+body{background:var(--page);color:var(--text);transition:background-color .18s ease,color .18s ease}
+body[data-theme="dark"]{color-scheme:dark;--page:#0b1220;--surface:#111c2e;--surface-2:#17243a;--surface-3:#1d2d46;--text:#e7edf7;--muted:#a5b3c8;--border:#30415b;--border-soft:#263750;--accent:#79aefc;--accent-soft:#1a3457;--danger:#e36b65;--success:#62c887;--shadow:0 14px 38px rgba(0,0,0,.35)}
+body[data-theme="dark"] .box,body[data-theme="dark"] #qbox,body[data-theme="dark"] footer,body[data-theme="dark"] #modal .card{background:var(--surface);color:var(--text);border-color:var(--border)}
+body[data-theme="dark"] #pal{background:var(--surface-2);border-color:var(--border)}
+body[data-theme="dark"] #tabs{background:var(--surface-3);border-color:var(--border)}
+body[data-theme="dark"] #tabs button{color:var(--text)}
+body[data-theme="dark"] #tabs button.on{background:var(--surface);color:var(--text)}
+body[data-theme="dark"] button{background:var(--surface-2);color:var(--text);border-color:var(--border)}
+body[data-theme="dark"] button.pri{background:var(--accent);border-color:var(--accent);color:#071326}
+body[data-theme="dark"] button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+body[data-theme="dark"] header{background:#142b49;color:#f4f7fc}
+body[data-theme="dark"] header button{background:transparent;color:#f4f7fc;border-color:#7896bd}
+body[data-theme="dark"] .opt{background:var(--surface-2);border-color:var(--border);color:var(--text)}
+body[data-theme="dark"] .opt.sel,body[data-theme="dark"] .matrix-choice:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
+body[data-theme="dark"] .notice,body[data-theme="dark"] .sol,body[data-theme="dark"] .passage,body[data-theme="dark"] .assertion-block{background:var(--surface-2);border-color:var(--border);color:var(--text)}
+body[data-theme="dark"] td,body[data-theme="dark"] th{border-color:var(--border-soft)}
+body[data-theme="dark"] .qh{border-color:var(--border-soft)}
+body[data-theme="dark"] .muted,body[data-theme="dark"] .import-help,body[data-theme="dark"] .qh small{color:var(--muted)}
+body[data-theme="dark"] #num,body[data-theme="dark"] input,body[data-theme="dark"] select{background:var(--surface-2);color:var(--text);border-color:var(--border)}
+body[data-theme="dark"] .grid button.nv{background:#35445a;color:#e7edf7}
+body[data-theme="dark"] .grid button.na{background:#b9443e;color:#fff}
+body[data-theme="dark"] .grid button.ans{background:#26784a;color:#fff}
+body[data-theme="dark"] .grid button.mr,body[data-theme="dark"] .grid button.amr{background:#65449a;color:#fff}
+.appearance-panel{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.appearance-panel .setting{display:flex;flex-direction:column;gap:4px;min-width:130px;flex:1}
+.appearance-panel label{font-size:12px;font-weight:650;color:var(--muted)}
+.appearance-panel select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font:inherit}
+.appearance-title{width:100%;font-weight:650;margin-bottom:-4px}
+body[data-density="compact"] .box{padding:13px;margin-bottom:10px}
+body[data-density="compact"] #qbox{padding:13px 17px}
+body[data-density="compact"] .opt{padding:7px 10px;margin-bottom:5px}
+body[data-density="compact"] td,body[data-density="compact"] th{padding:5px 7px}
+body[data-density="comfortable"] .box{padding:20px;margin-bottom:16px}
+body[data-density="comfortable"] .opt{padding:12px 14px;margin-bottom:10px}
+body[data-text-size="small"]{font-size:14px}
+body[data-text-size="small"] .qt{font-size:15px}
+body[data-text-size="large"]{font-size:18px}
+body[data-text-size="large"] .qt{font-size:20px}
+body[data-text-size="large"] .opt{font-size:1.02em}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:600px){
+ .screen{padding:15px 12px}
+ header{gap:6px;padding:8px}
+ #ttl{font-size:14px}
+ #clock{font-size:15px}
+ header button{font-size:12px;padding:6px 8px}
+ #tabs button{padding:9px 12px;white-space:nowrap}
+ .appearance-panel{gap:8px}
+ .appearance-panel .setting{min-width:calc(50% - 8px)}
+ .preview-table{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -74,7 +129,7 @@ footer .sp{flex:1}
  <header>
   <div id="ttl"></div>
   <div id="clock"></div>
-  <button id="pbtn" onclick="togglePal()">Palette</button>
+  <button id="pbtn" onclick="togglePal()">Palette</button>\n  <button type="button" onclick="cycleTheme()" title="Cycle Light, Dark and System themes">Theme</button>\n  <button type="button" onclick="cycleTextSize()" title="Change question text size">Text</button>\n  <button type="button" onclick="cycleDensity()" title="Change interface spacing">Layout</button>
   <button onclick="askSubmit()">Submit</button>
  </header>
  <nav id="tabs"></nav>
@@ -102,6 +157,6 @@ footer .sp{flex:1}
 <script src="js/question-renderer.js"></script>
 <script src="js/navigation-policy.js"></script>
 <script src="js/scoring-engine.js"></script>
-<script src="js/app.js"></script>
+<script src="js/ui-preferences.js"></script>\n<script src="js/app.js"></script>
 </body>
 </html>
