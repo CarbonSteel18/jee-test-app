@@ -259,3 +259,13 @@ test('rejects sections containing zero questions', () => {
   const r = validator.validate(p);
   assert.equal(hasCode(r, 'EMPTY_SECTION'), true);
 });
+
+test('accepts the optional JEE Advanced partial mode and rejects unknown modes', () => {
+  const accepted = clone(fixture);
+  accepted.configuration.defaultMarking.multiple.partialMode = 'noPartialIfWrong';
+  assert.equal(validator.validate(accepted).valid, true);
+
+  const rejected = clone(fixture);
+  rejected.configuration.defaultMarking.multiple.partialMode = 'partialEvenIfWrong';
+  assert.equal(hasCode(validator.validate(rejected), 'INVALID_PARTIAL_MODE'), true);
+});
