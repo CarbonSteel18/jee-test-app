@@ -138,3 +138,17 @@ test('rejects unsupported numeric characters without storing a scoreable respons
   assert.equal(multipleCommas.valid, false);
   assert.equal(scoring.normalizeNumericResponse('').empty, true);
 });
+
+test('JEE Advanced noPartialIfWrong awards partial only for correct-only subsets', () => {
+  const item = q('multi',[0,1,2],{c:6,w:-2,p:1,wm:'flat',pm:'noPartialIfWrong'});
+  assert.equal(scoring.evaluateQuestion(item,[0,1]).marks,2);
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).marks,-2);
+  assert.equal(scoring.evaluateQuestion(item,[0,1,2]).marks,6);
+  assert.equal(scoring.evaluateQuestion(item,[]).marks,0);
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).status,'w');
+});
+
+test('legacy multi-select marking remains unchanged without a partialMode setting', () => {
+  const item = q('multi',[0,1,2],{c:6,w:-2,p:1,wm:'flat'});
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).marks,0);
+});
