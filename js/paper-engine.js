@@ -32,7 +32,7 @@
   function replaceAssets(text, assets) {
     return String(text == null ? "" : text).replace(/\{\{([\w-]+)\}\}/g, function (all, id) {
       var asset = assets[id];
-      if (!asset) return "[Missing image: " + id + "]";
+      if (!asset) throw new Error("Missing referenced asset: " + id);
       return '<img src="' + escapeAttr(asset.src) + '" alt="' + escapeAttr(asset.alt || "") + '">';
     });
   }
