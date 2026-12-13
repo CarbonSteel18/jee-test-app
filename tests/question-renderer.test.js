@@ -30,14 +30,14 @@ test('matrix headers expose row and column scope and checkbox labels include vis
   assert.match(html, /<th scope="row">P<\/th>/);
   assert.match(html, /<label class="matrix-choice"><input type="checkbox"/);
   assert.match(html, /<span><b>\(A\)<\/b> Option text<\/span><\/label>/);
-  assert.match(html, /<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices<\\/legend>/);
+  assert.ok(html.includes("<fieldset class=\"answer-group\" aria-labelledby=\"questionText\"><legend class=\"sr-only\">Answer choices</legend>"));
   assert.doesNotMatch(html, /aria-label="Match row/);
 });
 
 test('choice controls inherit the full visible option text from their wrapping label', () => {
   const html = renderer.render({type:'mcq',q:'Question',opts:['Actual option wording','Other wording']}, null);
   assert.match(html, /<label class="opt[^"]*"><input type="radio"[^>]*><span>\(A\) Actual option wording<\/span><\/label>/);
-  assert.match(html, /<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices<\\/legend>/);
+  assert.ok(html.includes("<fieldset class=\"answer-group\" aria-labelledby=\"questionText\"><legend class=\"sr-only\">Answer choices</legend>"));
   assert.doesNotMatch(html, /aria-label="Option A"/);
 });
 
