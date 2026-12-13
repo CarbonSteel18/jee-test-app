@@ -37,3 +37,18 @@ test('failed imports do not render a start control and provide a retry path', ()
   assert.ok(failure.includes('No test has been started'));
   assert.equal(failure.includes('onclick=\\"start()'), false);
 });
+
+test('navigation re-renders restore focus to the new destination', () => {
+  assert.match(app, /function render\(focusTarget\)/);
+  assert.match(app, /id="questionHeading" tabindex="-1"/);
+  assert.match(app, /if \(focusTarget === "palette"\)[\s\S]*?questionHeading\)\.focus\(\)/);
+  assert.match(app, /else if \(focusTarget === "section"\)[\s\S]*?activeTab\.focus\(\)/);
+  assert.match(app, /onclick="go\(' \+ i \+ ', \\'palette\\'\)"/);
+  assert.match(app, /onclick="go\(' \+ firstOf\(si\) \+ ', \\'section\\'\)"/);
+});
+
+test('navigation state uses readable status names and exposes current position', () => {
+  for (const label of ['Not visited','Not answered','Answered','Marked for review','Answered and marked for review'])
+    assert.ok(app.includes(label), 'missing accessible palette status: ' + label);
+  assert.match(app, /aria-current="step"/);
+});
