@@ -4,7 +4,7 @@
   function escapeAttr(value) { return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function sanitizeMarkup(input) {
     var source = String(input == null ? "" : input);
-    if (typeof DOMParser === "undefined") return source.replace(/<[^>]*>/g, "");
+    if (typeof DOMParser === "undefined") return source.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\'/g, "&#39;");
     var doc = new DOMParser().parseFromString("<body>" + source + "</body>", "text/html");
     var allowed = { B:1, STRONG:1, I:1, EM:1, U:1, SUB:1, SUP:1, P:1, BR:1, UL:1, OL:1, LI:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1, DIV:1, SPAN:1, IMG:1 };
     function clean(node) {
