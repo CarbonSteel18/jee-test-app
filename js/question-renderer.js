@@ -22,7 +22,7 @@
       var reasonText = typeof q.assertion === "string" ? q.reason : q.assertion.reason;
       html += '<section class="assertion-block"><p><b>Assertion (A):</b> ' + rich(assertionText) + '</p><p><b>Reason (R):</b> ' + rich(reasonText) + '</p></section>';
     }
-    html += '<div class="qt">' + rich(q.q) + '</div>';
+    html += '<div class="qt" id="questionText">' + rich(q.q) + '</div>';
     if (q.type === "matrix") {
       html += '<div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th scope="col">' + rich(q.matrix.leftTitle) + '</th><th scope="col">' + rich(q.matrix.rightTitle) + '</th></tr></thead><tbody>';
       q.matrix.left.forEach(function (left, ri) {
@@ -36,16 +36,18 @@
         });
         html += '</div></td></tr>';
       });
-      html += '</tbody></table></div>';
+      html += '</tbody></table></div></fieldset>';
     } else if (q.type === "integer") {
       html += '<label for="num">Numerical answer</label><input id="num" type="text" inputmode="decimal" autocomplete="off" aria-label="Numerical answer" placeholder="Type your answer" value="' + esc(answer == null ? "" : answer) + '" oninput="setNum(this.value)">';
     } else {
+      html += '<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend>';
       (q.opts || []).forEach(function (option, index) {
         var selected = q.type === "mcq" ? answer === index : (Array.isArray(answer) && answer.indexOf(index) >= 0);
         var optionLabel = String.fromCharCode(65 + index);
         // The wrapping label supplies the accessible name, including the actual option text.
         html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + optionLabel + ') ' + rich(option) + '</span></label>';
       });
+      html += '</fieldset>';
     }
     return html;
   }
