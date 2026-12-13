@@ -124,3 +124,17 @@ test('multiple correct-only subset remains partial even when partial marks are z
   assert.equal(r.status,'p');
   assert.equal(r.marks,0);
 });
+
+test('normalizes comma decimals and typographic minus for numerical responses', () => {
+  assert.deepEqual(scoring.normalizeNumericResponse('2,5'), {valid:true,empty:false,value:'2.5',changed:true});
+  assert.deepEqual(scoring.normalizeNumericResponse('−7'), {valid:true,empty:false,value:'-7',changed:true});
+  assert.equal(scoring.normalizeNumericResponse('7e0').value, '7e0');
+});
+
+test('rejects unsupported numeric characters without storing a scoreable response', () => {
+  const nonAscii = scoring.normalizeNumericResponse('٢');
+  const multipleCommas = scoring.normalizeNumericResponse('1,2,3');
+  assert.equal(nonAscii.valid, false);
+  assert.equal(multipleCommas.valid, false);
+  assert.equal(scoring.normalizeNumericResponse('').empty, true);
+});
