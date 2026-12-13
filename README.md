@@ -26,6 +26,10 @@ Requires Node.js 18 or newer. From the repository root:
 node --test tests/*.test.js
 ```
 
+## Attempt recovery limitation
+
+Attempt responses, visited/marked flags and the countdown currently exist only in page memory. Reloading the page, closing the tab or losing the browser process discards the attempt and starts a fresh one. The before-unload warning is best-effort and is not a recovery mechanism. Locally imported JSON papers are also ephemeral and must be selected again after a reload. No attempt data is uploaded or persisted remotely.
+
 ## Current capabilities
 
 The current implementation includes strict paper loading and semantic validation, local JSON import with preflight preview (5 MiB limit), question-level marking inheritance, per-question numerical tolerance, multiple-select partial credit, interactive matrix matching, assertion–reason rendering, shared comprehension passages, and configurable navigation/revisit policies.
