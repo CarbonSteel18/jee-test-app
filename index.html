@@ -58,8 +58,10 @@ footer .sp{flex:1}
 .assertion-block{border:1px solid #cbd3de;border-radius:5px;padding:12px;margin:12px 0;background:#fafbfd}.assertion-block p{margin:4px 0}.matrix-wrap{overflow-x:auto}.matrix-interactive{min-width:520px}.matrix-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.matrix-choice{display:flex;align-items:flex-start;gap:6px;padding:6px;border:1px solid #d7dee8;border-radius:4px}.matrix-choice input{margin-top:4px}.matrix-choice:has(input:checked){background:#e9f1fb;border-color:#1d4f91}.big{font-size:34px;font-weight:700}
 @media(max-width:800px){
  #pbtn{display:block}
- #pal{position:fixed;top:0;bottom:0;right:0;width:82%;max-width:300px;transform:translateX(100%);transition:transform .2s;z-index:5;box-shadow:-4px 0 14px rgba(0,0,0,.25)}
- #pal.open{transform:none}
+ #pal{position:fixed;top:0;bottom:0;right:0;width:82%;max-width:300px;transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:6;box-shadow:-4px 0 14px rgba(0,0,0,.25)}
+ #palBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:5}
+ #palBackdrop:not([hidden]){display:block}
+ #pal.open{transform:none;visibility:visible}
  #qbox{padding:14px}
  footer button{flex:1 1 40%}
  footer .sp{display:none}
@@ -73,14 +75,15 @@ footer .sp{flex:1}
 <div id="test" hidden>
  <header>
   <div id="ttl"></div>
-  <div id="clock"></div>
-  <button id="pbtn" onclick="togglePal()">Palette</button>
-  <button onclick="askSubmit()">Submit</button>
+  <div id="clock" aria-label="Time remaining" aria-live="off"></div>
+  <button id="pbtn" type="button" aria-controls="pal" aria-expanded="false" onclick="togglePal()">Palette</button>
+  <button id="submitBtn" type="button" onclick="askSubmit()">Submit</button>
  </header>
  <nav id="tabs"></nav>
  <div id="wrap">
   <main id="qbox"></main>
-  <aside id="pal"></aside>
+  <div id="palBackdrop" hidden onclick="closePal()" aria-hidden="true"></div>
+  <aside id="pal" inert></aside>
  </div>
  <footer>
   <button onclick="markNext()">Mark for review &amp; next</button>
@@ -92,7 +95,8 @@ footer .sp{flex:1}
 </div>
 
 <div id="result" class="screen" hidden></div>
-<div id="modal" hidden><div class="card" id="mbody"></div></div>
+<div id="modal" hidden><div class="card" id="mbody" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"></div></div>
+<div id="timeStatus" class="sr-only" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
