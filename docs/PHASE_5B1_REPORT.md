@@ -1,11 +1,11 @@
 # Phase 5B-1 — Audit Remediation Report
 
-**Status:** In progress — targeted remediation committed; automated and browser verification pending.  
+**Status:** In progress — targeted F-14–F-16 remediation committed; automated verification passed; real-browser/device acceptance remains pending.  
 **Repository:** `CarbonSteel18/jee-test-app`  
 **Base branch:** `main`  
 **Base commit:** `05d6cf23e06d6b959e52f82d3caa4b397230037a`  
 **Working branch:** `feat/phase5b1-audit-remediation`  
-**Latest implementation commit verified:** pending final CI run for sanitizer and asset remediation.
+**Latest implementation commit verified:** `a281d0b750345b424ef3245ad6505e5e61f6dc69`
 
 ## Change-control
 
@@ -21,6 +21,12 @@ The source is the 10-page `Audit jee-test-app Phases 1-4.pdf`, dated 13 Dec 2026
 The report's summary says 2 High, 14 Medium and 11 Low findings. The individually numbered Low findings appear to total **12**: F-11, F-16 through F-22, and D-02, D-04, D-05 and D-06. This count discrepancy is preserved here for audit traceability; no finding ID is silently discarded.
 
 The audit explicitly says it did not run Chrome or Safari, physical-device responsive/touch checks, real-browser keyboard testing, or screen readers. Those remain unverified.
+
+## Latest verification
+- GitHub Actions run: [49088502781](https://github.com/CarbonSteel18/jee-test-app/actions/runs/49088502781) — PASS.
+- Node.js 22; `npm test` completed the repository asset check, JavaScript syntax checks and **94 tests passed, 0 failed**.
+- The jsdom-based DOM sanitizer tests passed. This does not constitute Chrome/Safari mutation-XSS acceptance.
+- No physical-device, real-browser keyboard, or assistive-technology session has been performed in this phase.
 
 ## Implemented changes
 
