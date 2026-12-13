@@ -160,6 +160,21 @@
           while ((match = re.exec(q[field]))) if (!own(assets, match[1])) err(path + "." + field, "References missing asset '" + match[1] + "'.", "MISSING_ASSET");
         }
       });
+      function checkAssetRefs(value, fieldPath) {
+        if (typeof value !== "string") return;
+        var assetRe = /\{\{([\w-]+)\}\}/g, assetMatch;
+        while ((assetMatch = assetRe.exec(value))) {
+          if (!own(assets, assetMatch[1])) err(fieldPath, "References missing asset '" + assetMatch[1] + "'.", "MISSING_ASSET");
+        }
+      }
+      if (Array.isArray(q.options)) q.options.forEach(function (value, oi) { checkAssetRefs(value, path + ".options[" + oi + "]"); });
+      if (isObject(q.matrix)) {
+        ["left", "right"].forEach(function (side) {
+          if (Array.isArray(q.matrix[side])) q.matrix[side].forEach(function (value, ci) {
+            checkAssetRefs(value, path + ".matrix." + side + "[" + ci + "]");
+          });
+        });
+      }
       if (q.assets !== undefined) {
         if (!Array.isArray(q.assets) || !q.assets.every(isString)) err(path + ".assets", "Must be an array of asset IDs.", "INVALID_ASSET_LIST");
         else {
@@ -196,7 +211,11 @@
       if (q.chapter !== undefined && q.chapter !== null && typeof q.chapter !== "string") err(path + ".chapter", "Chapter must be a string or null.", "INVALID_TYPE");
     });
 
-    sections.forEach(function (s, i) { if (isObject(s) && isString(s.id) && own(sectionCounts, s.id) && Number.isInteger(s.questionCount) && sectionCounts[s.id] !== s.questionCount) err("sections[" + i + "].questionCount", "Declared " + s.questionCount + " but found " + sectionCounts[s.id] + " question(s).", "COUNT_MISMATCH"); });
+    sections.forEach(function (s, i) {
+      if (!isObject(s) || !isString(s.id) || !own(sectionCounts, s.id)) return;
+      if (sectionCounts[s.id] === 0) err("sections[" + i + "]", "Sections must contain at least one question.", "EMPTY_SECTION");
+      if (Number.isInteger(s.questionCount) && sectionCounts[s.id] !== s.questionCount) err("sections[" + i + "].questionCount", "Declared " + s.questionCount + " but found " + sectionCounts[s.id] + " question(s).", "COUNT_MISMATCH");
+    });
     if (isObject(m)) {
       if (Number.isInteger(m.totalQuestions) && questions.length !== m.totalQuestions) err("metadata.totalQuestions", "Declared " + m.totalQuestions + " but found " + questions.length + " question(s).", "COUNT_MISMATCH");
       if (isFiniteNumber(m.totalMarks) && Math.abs(maxMarks - m.totalMarks) > 1e-9) err("metadata.totalMarks", "Declared " + m.totalMarks + " but resolved maximum marks total " + maxMarks + ".", "MARKS_MISMATCH");
