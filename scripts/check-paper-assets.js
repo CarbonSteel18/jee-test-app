@@ -19,7 +19,9 @@ function checkPaper(file) {
   catch (error) { errors.push(file + ': invalid JSON (' + error.message + ')'); return; }
   for (const [id, asset] of Object.entries(paper.assets || {})) {
     if (!asset || typeof asset.src !== 'string') continue;
-    let localPath = asset.src;\n    if (localPath.startsWith('./')) localPath = localPath.slice(2);\n    if (localPath.startsWith('/')) localPath = localPath.slice(1);
+    let localPath = asset.src;
+    if (localPath.startsWith('./')) localPath = localPath.slice(2);
+    if (localPath.startsWith('/')) localPath = localPath.slice(1);
     if (!localPath.startsWith('assets/')) continue;
     const target = path.resolve(root, localPath);
     if (!target.startsWith(path.join(root, 'assets') + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
@@ -30,7 +32,9 @@ function checkPaper(file) {
 
 walk(testsDir);
 if (errors.length) {
-  console.error('Paper asset checks failed:\\n' + errors.join('\\n'));
+  console.error('Paper asset checks failed:\
+' + errors.join('\
+'));
   process.exitCode = 1;
 } else {
   console.log('Paper asset check passed.');
