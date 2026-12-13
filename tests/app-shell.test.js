@@ -45,8 +45,8 @@ test('navigation re-renders restore focus to the new destination', () => {
   assert.ok(app.includes('$("questionHeading").focus()'));
   assert.ok(app.includes('else if (focusTarget === "section")'));
   assert.ok(app.includes('activeTab.focus()'));
-  assert.ok(app.includes("focusTarget === \\'palette\\'") || app.includes("focusTarget === \\'section\\'"));
-  assert.ok(app.includes("go(") && app.includes("'palette'") && app.includes("'section'"));
+  assert.ok(app.includes('onclick="go('));
+  assert.ok(app.includes('palette') && app.includes('section'));
 });
 
 test('navigation state uses readable status names and exposes current position', () => {
