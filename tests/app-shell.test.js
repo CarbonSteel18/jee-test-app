@@ -17,7 +17,7 @@ test('loads the application shell after its required engine modules', () => {
 
 test('application shell wires question state, navigation policy and submission to the UI', () => {
   for (const fragment of [
-    'function start()', 'function render()', 'function pickMatrix(', 'function importPaper(', 'PaperImport.readFile(file',
+    'function start()', 'function render(focusTarget)', 'function pickMatrix(', 'function importPaper(', 'PaperImport.readFile(file',
     'function saveNext()', 'function markNext()', 'function prev()',
     'NavigationPolicy.canNavigate(', 'PaperScoring.evaluateQuestion(',
     'function finish()'
