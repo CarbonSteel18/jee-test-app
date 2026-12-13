@@ -56,7 +56,7 @@ test('escapes markup when renderer is used without the paper-engine sanitizer', 
 
 test('numerical answer input is labelled and provides live validation feedback', () => {
   const html = renderer.render({type:'integer',q:'Enter the value',ans:2}, null);
-  assert.match(html, /<label for="num">Numerical answer<\\/label>/);
+  assert.ok(html.includes('<label for="num">Numerical answer</label>'));
   assert.match(html, /aria-describedby="numHelp"/);
   assert.match(html, /id="numHelp" class="muted" role="status" aria-live="polite"/);
 });
