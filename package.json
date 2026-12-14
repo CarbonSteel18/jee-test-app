@@ -1,0 +1,12 @@
+{
+  "name": "jee-test-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static JEE-style examination runner",
+  "scripts": {
+    "test": "node scripts/check-paper-assets.js && for file in js/*.js scripts/*.js; do node --check \"$file\" || exit 1; done && node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

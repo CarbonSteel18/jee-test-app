@@ -2,7 +2,7 @@
 
 **Status:** Living implementation specification through Phase 5 implementation (acceptance pending)
 
-**Baseline:** Existing `main` branch, commit `05633e9a80fce2ebf8f731c8b3cd6186efb215dc`
+**Baseline:** `main` after Phase 5A merge, commit `05d6cf23e06d6b959e52f82d3caa4b397230037a`
 
 ## Revision history
 
@@ -12,6 +12,8 @@
 | Phase 2 | Loader and validation | Strict JSON loading, semantic validation and normalization |
 | Phase 3 | Scoring | Deterministic scoring and subject-wise aggregation |
 | Phase 4 | Rendering and navigation | Dedicated question rendering, matrix matching, shared passages and navigation policy |
+| Phase 5A | Local paper import | Browser-local JSON import and preflight validation; no server upload |
+| Phase 5B-1 | Audit remediation | Accessibility, navigation, scoring and validation corrections; browser acceptance remains pending |
 | Audit remediation | Security and correctness hardening | Renderer sanitization, asset destination checks, matrix bounds and scoring status edge cases |
 
 ## 1. Purpose
@@ -127,6 +129,18 @@ The multiple-select formula is frozen for schema version 1 as follows:
 
 The default when `partialPerCorrect` is omitted is zero. The default when `wrongMode` is omitted is `perOption`. These defaults preserve the legacy multiple-select behaviour when partial credit is not configured.
 
+An optional schema-v1 extension, `partialMode: "noPartialIfWrong"`, supports the JEE Advanced-style multiple-select rule. When supplied, a non-exact response that contains any incorrect selection receives **no partial-credit component**; the configured wrong penalty still applies using `wrongMode`. Correct-only subsets may still receive partial credit, and an exact set match still receives the full award. When `partialMode` is omitted, the frozen formula above remains unchanged. Unsupported `partialMode` values are validation errors.
+
+Example truth table for `correct: 6`, `wrong: -2`, `partialPerCorrect: 1`, `wrongMode: "flat"`, `partialMode: "noPartialIfWrong"`, with correct options A/B/C:
+
+| Response | Result |
+|---|---:|
+| A, B, C | +6 |
+| A, B | +2 |
+| A, B, D | −2 |
+| Blank | 0 (unattempted) |
+
+
 Do not assume that a field name alone defines the formula. At minimum, test: exact match, missing correct choices only, one or more incorrect choices, mixed correct/incorrect selections, empty response, and flat versus per-option penalty. Scores must never exceed the question's maximum award unless the schema explicitly permits bonus marks.
 
 `metadata.totalMarks` is to mean the sum of maximum attainable marks across all questions after override resolution. It is not the sum of possible penalties or expected scores. This definition must be enforced and shown consistently.
@@ -215,8 +229,8 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 - Imported JSON is parsed and validated by the same `PaperEngine.parse` pipeline as repository-hosted papers; no alternate validation rules are permitted.
 - The preflight preview shows paper title, metadata where available, duration, total question count, section-wise question counts, section-wise maximum marks, total maximum marks, marking summary, and validator warnings.
 - Validation errors show the exact schema/semantic field path and message. No Start action is shown after a failed import.
-- Supported asset sources are HTTPS URLs accepted by the existing asset policy, supported embedded raster image data URLs, restricted safe SVG data URLs, and `assets/` paths that already exist relative to the deployed application.
-- A relative `assets/` path is resolved against the website, not the folder containing the selected JSON file. Local sibling files and arbitrary filesystem paths are not read. Papers needing local images must embed supported image data or use hosted assets.
+- Supported asset sources are HTTPS URLs whose hostname is explicitly listed in `configuration.assetPolicy.allowedHosts` (exact host or subdomain), supported embedded raster image data URLs capped at approximately 1 MiB decoded size, restricted safe SVG data URLs capped at 128 KiB, and `assets/` paths that exist relative to the deployed application. With no host allowlist, external HTTPS images are rejected.
+- A relative `assets/` path is resolved against the website, not the folder containing the selected JSON file. Repository JSON papers under `tests/` are checked for local file existence by `scripts/check-paper-assets.js` during `npm test`. Browser-local imports cannot inspect sibling files beside the selected JSON; runtime image failures display an accessible alt-text fallback. Arbitrary filesystem paths are not read.
 - Import is local and ephemeral: the file is not uploaded, stored remotely, or written into the repository. Reloading the page discards the imported paper.
 - The built-in sample and query-string hosted-paper workflows remain available.
 
@@ -257,10 +271,10 @@ The example paper currently uses an MCQ answer for its matrix question. That can
 ## 8. Security and reliability requirements
 
 - Never interpolate raw metadata, question text, option text, solution text, or asset attributes into HTML without context-aware sanitization/escaping.
-- Preserve a safe allowlist for educational markup (e.g. basic paragraphs, lists, sub/sup, tables, images with safe sources) and math delimiters.
+- Preserve a safe allowlist for educational markup (basic emphasis, paragraphs, lists, sub/sup, tables, div/span and images with safe sources) and math delimiters. Validator warnings must identify unsupported tags and attributes by paper field path before the author starts the test.
 - Reject `javascript:`, `file:`, and other unsafe asset protocols. Data URLs must be narrowly allowlisted if retained; SVG data URLs require special scrutiny.
-- HTTPS asset URLs must reject obvious localhost, private IPv4/IPv6 literals, and local-only host suffixes. This is a client-side filter; it cannot determine whether an arbitrary public hostname resolves to a private address.
-- Do not rely on `Image.onload` as a security validator.
+- HTTPS asset URLs must be explicitly host-allowlisted and reject obvious localhost, private IPv4/IPv6 literals, and local-only host suffixes. This is a client-side filter; it cannot determine whether an allowlisted hostname resolves to a private address.
+- Do not rely on `Image.onload` as a security validator. Use load-error handling only for graceful presentation; author-time repository asset existence is checked separately.
 - Handle fetch failures, malformed JSON, unsupported schema versions and validation errors distinctly.
 - Avoid silently falling back from a selected paper to the embedded sample.
 - Local JSON import must enforce the documented 5 MiB file-size limit before parsing.
@@ -285,13 +299,16 @@ Use small deterministic fixtures, including:
 - Invalid single/multiple/numerical answer keys.
 - Negative and boundary numerical tolerances.
 - Missing asset, unsafe protocol, invalid asset object and broken image.
-- HTML/script injection attempts.
+- HTML/script injection attempts, including DOM-based sanitizer tests with a representative attack corpus and preserved educational formatting.
 - Matrix answer shape mismatch.
 - Empty/malformed comprehension and assertion structures.
 
 Test the scoring model with a hand-calculated truth table before integrating it into the UI. Browser tests must cover start, answer, revisit, clear, mark-for-review, submit, timeout, result review, reload and mobile layout.
 
-## 10. Known issues to fix from the supplied implementation
+## 10. Historical implementation issues (superseded)
+
+> Historical record: the following list described the supplied pre-Phase-2 implementation. It is retained for traceability and must not be read as a list of current defects. Current finding status is tracked in `docs/PHASE_5B1_REPORT.md`.
+
 
 1. The legacy loader never invokes the parser.
 2. Parser output has `marking: {}`, incompatible with the legacy engine.
@@ -327,4 +344,4 @@ Test the scoring model with a hand-calculated truth table before integrating it 
 - Interactive matrix questions use `type: "matrix"`, `answerType: "multiple"`, `matrix.left`, `matrix.right`, and `matrix.answer` (one array of right-side option keys per left-side row). Each side is limited to 26 entries because the current answer-key and display-label format uses A–Z. Legacy table-plus-options matrix questions remain supported as single-choice questions.
 - Matrix marking uses the question's `correct`, `wrong`, `partialPerCorrect`, and `wrongMode` values. Each correct selected pair earns `partialPerCorrect`; each incorrect selected pair applies the configured flat or per-option penalty; unanswered rows are not penalized; total marks are capped at `correct`; an exact complete match earns the full `correct` award. A matrix with no selected matches is unattempted.
 - `freeSectionNavigation: false` disables direct section jumps while preserving sequential progression. `revisitQuestions: false` prevents backward navigation and reopening previously visited questions.
-- Native radio, checkbox and button controls must remain keyboard operable and expose accessible labels. Matrix rows use row headers and each match checkbox has a descriptive accessible label.
+- Native radio, checkbox and button controls must remain keyboard operable and expose accessible labels. Choice sets and matrix match controls are grouped with the question as their accessible context; each checkbox's accessible name includes its visible option text. Matrix review output uses the visible left-row label and identifies empty rows as not attempted.

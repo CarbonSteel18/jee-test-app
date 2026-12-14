@@ -27,7 +27,7 @@ var SAMPLE = {
 };
 
 /* ---------- State ---------- */
-var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false;
+var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false, announcedTimeWarnings = {};
 var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Numerical answer", matrix:"Matrix match" };
 function $(id){ return document.getElementById(id); }
 function sign(n){ return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); }
@@ -40,8 +40,10 @@ function showLoadError(title, details){
   $("intro").innerHTML = '<div class="box"><h1>Unable to load paper</h1><p>' + esc(title) + '</p><ul>' + details.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul><p>No test has been started. Check the paper file and try again.</p></div>';
 }
 function load(){
-  var p = new URLSearchParams(location.search).get("t");
-  if (!p) { init(SAMPLE); return; }
+  var params = new URLSearchParams(location.search);
+  if (!params.has("t")) { init(SAMPLE); return; }
+  var p = params.get("t");
+  if (p === "") { showLoadError("The paper filename is empty.", ["Remove the empty t parameter or provide a valid paper filename."]); return; }
   if (!/^[\w-]+\.json$/.test(p)) { showLoadError("The paper filename is invalid.", ["Use a filename containing only letters, numbers, underscores or hyphens, ending in .json."]); return; }
   fetch("tests/" + encodeURIComponent(p), { cache:"no-store" })
     .then(function(r){ if (!r.ok) throw new Error("Paper request failed (HTTP " + r.status + ")."); return r.text(); })
@@ -53,7 +55,23 @@ function load(){
     })
     .catch(function(e){ showLoadError(e && e.message ? e.message : "An unexpected loading error occurred.", ["The application did not substitute the sample paper."]); });
 }
+var assetFallbackInstalled = false;
+function installAssetFallback(){
+  if (assetFallbackInstalled || !document || !document.addEventListener) return;
+  document.addEventListener("error", function(event){
+    var img = event.target;
+    if (!img || img.tagName !== "IMG" || !img.parentNode) return;
+    var fallback = document.createElement("span");
+    fallback.className = "asset-fallback";
+    fallback.setAttribute("role", "img");
+    fallback.setAttribute("aria-label", img.getAttribute("alt") || "Image unavailable");
+    fallback.textContent = img.getAttribute("alt") || "Image unavailable";
+    img.parentNode.replaceChild(fallback, img);
+  }, true);
+  assetFallbackInstalled = true;
+}
 function init(t, source){
+  installAssetFallback();
   T = t; Q = []; window.paperSource = source || { type:"sample", name:"Built-in sample" };
   T.sections.forEach(function(s, si){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
@@ -110,13 +128,18 @@ function start(){
   Q.forEach(function(q, i){ A[i] = null; V[i] = false; M[i] = false; });
   cur = 0; V[0] = true; running = true;
   endAt = Date.now() + T.duration * 60000;
-  $("intro").hidden = true; $("test").hidden = false; $("ttl").textContent = T.title;
+  $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true; $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
+  announcedTimeWarnings = {};
   timer = setInterval(tick, 1000); tick(); render();
 }
 function tick(){
   var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
   var h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
   $("clock").textContent = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  if ((left === 600 || left === 300) && !announcedTimeWarnings[left]) {
+    announcedTimeWarnings[left] = true;
+    $("timeStatus").textContent = left === 600 ? "10 minutes remaining." : "5 minutes remaining.";
+  }
   if (left === 0) finish();
 }
 function has(i){ var a = A[i]; if (a === null || a === undefined || a === "") return false; if (Q[i] && Q[i].type === "matrix") return Array.isArray(a) && a.some(function (row) { return Array.isArray(row) && row.length > 0; }); return !(Array.isArray(a) && !a.length); }
@@ -125,22 +148,31 @@ function status(i){
   if (M[i]) return has(i) ? "amr" : "mr";
   return has(i) ? "ans" : "na";
 }
-function render(){
+function render(focusTarget){
   var q = Q[cur], sec = T.sections[q.s], mk = q.mk || T.marking[q.type];
   var tabs = "";
-  T.sections.forEach(function(s, si){ var blocked = T.nav && T.nav.free === false && si !== q.s; tabs += '<button type="button" aria-label="Go to ' + esc(s.name) + ' section" ' + (blocked ? 'disabled ' : '') + 'class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ')">' + esc(s.name) + '</button>'; });
+  T.sections.forEach(function(s, si){ var blocked = !canNavigateTo(firstOf(si)); tabs += '<button type="button" data-section-index="' + si + '" aria-label="Go to ' + esc(s.name) + ' section" ' + (si === q.s ? 'aria-current="step" ' : '') + (blocked ? 'disabled ' : '') + 'class="' + (si === q.s ? "on" : "") + '" onclick="go(' + firstOf(si) + ', \'section\')">' + esc(s.name) + '</button>'; });
   $("tabs").innerHTML = tabs;
-  $("prevBtn").disabled = !!(T.nav && T.nav.revisit === false);
+  $("prevBtn").disabled = cur === 0 || !canNavigateTo(cur - 1);
 
-  var h = '<div class="qh"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + (TYPE[q.type] || "Question") + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
+  var h = '<div class="qh" id="questionHeading" tabindex="-1"><span>' + esc(sec.name) + ', Question ' + (q.n + 1) + '</span><small>' + (TYPE[q.type] || "Question") + ' (' + sign(mk.c) + ', ' + sign(mk.w) + ')</small></div>';
   h += QuestionRenderer.render(q, A[cur]);
   $("qbox").innerHTML = h; $("qbox").scrollTop = 0; math($("qbox"));
   renderPal();
+  syncPaletteAccessibility();
+  // Replacing navigation markup destroys the previously focused node. Restore
+  // focus to a meaningful destination after the new controls exist.
+  if (focusTarget === "palette") {
+    $("questionHeading").focus();
+  } else if (focusTarget === "section") {
+    var activeTab = $("tabs").querySelector('[data-section-index="' + q.s + '"]');
+    if (activeTab) activeTab.focus();
+  }
 }
 function firstOf(si){ for (var i = 0; i < Q.length; i++) if (Q[i].s === si) return i; return 0; }
 function renderPal(){
   var s = Q[cur].s, g = "", cnt = { nv:0, na:0, ans:0, mr:0, amr:0 };
-  Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) { var blocked = T.nav && T.nav.revisit === false && (i < cur || (V[i] && i !== cur)); g += '<button type="button" aria-label="Question ' + (q.n + 1) + ', ' + status(i) + '" ' + (blocked ? 'disabled ' : '') + 'class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ')">' + (q.n + 1) + '</button>'; } });
+  Q.forEach(function(q, i){ cnt[status(i)]++; if (q.s === s) { var blocked = !canNavigateTo(i); var statusNames = { nv:"Not visited", na:"Not answered", ans:"Answered", mr:"Marked for review", amr:"Answered and marked for review" }; g += '<button type="button" data-question-index="' + i + '" aria-label="Question ' + (q.n + 1) + ': ' + statusNames[status(i)] + '" ' + (i === cur ? 'aria-current="step" ' : '') + (blocked ? 'disabled ' : '') + 'class="' + status(i) + (i === cur ? " cur" : "") + '" onclick="go(' + i + ', \'palette\')">' + (q.n + 1) + '</button>'; } });
   $("pal").innerHTML = '<h2>' + esc(T.sections[s].name) + '</h2><div class="grid">' + g + '</div><div class="legend">' +
     '<div><span class="key ans">' + cnt.ans + '</span>Answered</div><div><span class="key na">' + cnt.na + '</span>Not answered</div>' +
     '<div><span class="key nv">' + cnt.nv + '</span>Not visited</div><div><span class="key mr">' + cnt.mr + '</span>Marked for review</div>' +
@@ -165,41 +197,127 @@ function pick(k){
   }
   renderPal();
 }
-function setNum(v){ v = v.trim(); A[cur] = v === "" ? null : v; renderPal(); }
-function go(i){
-  if (!NavigationPolicy.canNavigate(cur, i, V, Q.map(function (question) { return question.s; }), T.nav)) return;
-  cur = i; V[i] = true; $("pal").className = ""; render();
+function setNum(v){
+  var normalized = PaperScoring.normalizeNumericResponse(v);
+  if (normalized.empty) {
+    A[cur] = null;
+    $("numHelp").textContent = "";
+  } else if (!normalized.valid) {
+    A[cur] = null;
+    $("numHelp").textContent = "Not saved. " + normalized.message;
+  } else {
+    A[cur] = normalized.value;
+    if ($("num").value !== normalized.value) $("num").value = normalized.value;
+    $("numHelp").textContent = normalized.changed ? "Input normalized to " + normalized.value + "." : "";
+  }
+  renderPal();
+}
+function canNavigateTo(i){
+  return NavigationPolicy.canNavigate(cur, i, V, Q.map(function (question) { return question.s; }), T.nav);
+}
+function go(i, focusTarget){
+  if (!canNavigateTo(i)) return;
+  cur = i; V[i] = true; $("pal").className = ""; render(focusTarget);
 }
 function saveNext(){ M[cur] = false; next(); }
 function markNext(){ M[cur] = true; next(); }
 function next(){ if (cur < Q.length - 1) go(cur + 1); else render(); }
 function prev(){ if (cur > 0 && !(T.nav && T.nav.revisit === false)) go(cur - 1); }
 function clearAns(){ A[cur] = null; M[cur] = false; render(); }
-function togglePal(){ var p = $("pal"); p.className = p.className ? "" : "open"; }
+function syncPaletteAccessibility(){
+  var mobile = window.matchMedia && window.matchMedia("(max-width: 800px)").matches;
+  var open = $("pal").classList.contains("open");
+  $("pal").inert = !!(mobile && !open);
+  $("palBackdrop").hidden = !(mobile && open);
+  $("pbtn").setAttribute("aria-expanded", mobile && open ? "true" : "false");
+}
+function closePal(){
+  $("pal").className = "";
+  syncPaletteAccessibility();
+  if (window.matchMedia && window.matchMedia("(max-width: 800px)").matches) $("pbtn").focus();
+}
+function togglePal(){
+  var p = $("pal"), opening = !p.classList.contains("open");
+  p.className = opening ? "open" : "";
+  syncPaletteAccessibility();
+  if (opening) {
+    var firstQuestion = p.querySelector("button:not([disabled])");
+    if (firstQuestion) firstQuestion.focus();
+  } else $("pbtn").focus();
+}
+document.addEventListener("keydown", function(event){
+  if (event.key === "Escape" && $("pal").classList.contains("open")) { event.preventDefault(); closePal(); }
+});
+window.addEventListener("resize", function(){
+  if (window.matchMedia && !window.matchMedia("(max-width: 800px)").matches) $("pal").className = "";
+  syncPaletteAccessibility();
+});
 
 /* ---------- Submit ---------- */
 function askSubmit(){
   var a = 0, m = 0;
   Q.forEach(function(q, i){ if (has(i)) a++; if (M[i]) m++; });
-  $("mbody").innerHTML = '<h2>Submit the test?</h2><p>Answered: ' + a + ' of ' + Q.length + '<br>Not answered: ' + (Q.length - a) + '<br>Marked for review: ' + m + '</p>' +
-    '<button onclick="$(\'modal\').hidden=true">Go back</button> <button class="danger" onclick="finish()">Submit</button>';
+  $("mbody").innerHTML = '<h2 id="modalTitle">Submit the test?</h2><p>Answered: ' + a + ' of ' + Q.length + '<br>Not answered: ' + (Q.length - a) + '<br>Marked for review: ' + m + '</p>' +
+    '<button id="modalCancel" type="button" onclick="closeSubmitModal()">Go back</button> <button class="danger" type="button" onclick="finish()">Submit</button>';
   $("modal").hidden = false;
+  $("modalCancel").focus();
 }
+function closeSubmitModal(){
+  $("modal").hidden = true;
+  $("submitBtn").focus();
+}
+function trapSubmitModalKeydown(event){
+  if ($("modal").hidden) return;
+  if (event.key === "Escape") { event.preventDefault(); closeSubmitModal(); return; }
+  if (event.key !== "Tab") return;
+  var controls = $("mbody").querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  if (!controls.length) { event.preventDefault(); $("mbody").focus(); return; }
+  var first = controls[0], last = controls[controls.length - 1];
+  if (event.shiftKey && (document.activeElement === first || !$("mbody").contains(document.activeElement))) {
+    event.preventDefault(); last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !$("mbody").contains(document.activeElement))) {
+    event.preventDefault(); first.focus();
+  }
+}
+document.addEventListener("keydown", trapSubmitModalKeydown);
 function score(i){
   return PaperScoring.evaluateQuestion(Q[i], A[i], T.marking);
+}
+function plainText(value){
+  return String(value == null ? "" : value).replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
 function show(q, a){
   if (a === null || a === undefined || (Array.isArray(a) && !a.length)) return "Not attempted";
   if (q.type === "mcq") return "(" + String.fromCharCode(65 + a) + ")";
   if (q.type === "multi") return a.map(function(k){ return "(" + String.fromCharCode(65 + k) + ")"; }).join(", ");
-  if (q.type === "matrix") return a.map(function(row,ri){ return String.fromCharCode(65+ri) + "→" + (row || []).map(function(k){ return String.fromCharCode(65+k); }).join("+"); }).join("; ");
+  if (q.type === "matrix") return a.map(function(row,ri){
+    var rowName = plainText(q.matrix.left[ri]) || "Row " + (ri + 1);
+    var matches = (row || []).map(function(k){ return String.fromCharCode(65 + k); }).join("+");
+    return rowName + " → " + (matches || "Not attempted");
+  }).join("; ");
   return a;
 }
 function finish(){
   if (!running) return;
-  running = false; clearInterval(timer);
+  var report;
+  try {
+    report = PaperScoring.evaluatePaper(T.sections, A, T.marking);
+  } catch (error) {
+    // Preserve the live attempt if scoring encounters malformed or corrupted state.
+    // Stop repeated timeout retries; the student can inspect/correct and retry.
+    clearInterval(timer); timer = null;
+    $("submitError").textContent = "The result could not be calculated. Your answers are still present in this page. Review the attempt and retry scoring. " + (error && error.message ? error.message : "");
+    $("submitError").hidden = false;
+    var retry = document.createElement("button");
+    retry.type = "button"; retry.className = "pri"; retry.textContent = "Retry scoring"; retry.onclick = finish;
+    $("submitError").appendChild(retry);
+    return;
+  }
+  running = false; clearInterval(timer); timer = null;
+  $("submitError").hidden = true;
   $("modal").hidden = true; $("test").hidden = true; $("result").hidden = false;
-  var report = PaperScoring.evaluatePaper(T.sections, A, T.marking);
   window.lastTestReport = report;
   var rv = "";
   Q.forEach(function(q, i){

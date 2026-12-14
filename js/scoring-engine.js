@@ -8,12 +8,29 @@
       !(typeof value === "string" && value.trim() === "") &&
       !(Array.isArray(value) && value.length === 0);
   }
+  function normalizeNumericResponse(value) {
+    var original = String(value == null ? "" : value).trim();
+    if (original === "") return { valid:true, empty:true, value:null, changed:false };
+    var normalized = original.replace(/\u2212/g, "-");
+    var commas = (normalized.match(/,/g) || []).length;
+    if (commas === 1 && normalized.indexOf(".") < 0) normalized = normalized.replace(",", ".");
+    var pattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    if (!pattern.test(normalized) || !Number.isFinite(Number(normalized))) {
+      return { valid:false, empty:false, value:null, changed:normalized !== original, message:"Use digits 0–9, an optional sign, a decimal point and an optional exponent. A single comma is treated as a decimal point." };
+    }
+    return { valid:true, empty:false, value:normalized, changed:normalized !== original };
+  }
   function schemeFor(q, marking) {
     if (q.mk) return q.mk;
-    var key = q.type === "mcq" ? "mcq" : q.type === "multi" ? "multi" : "integer";
+    var key;
+    if (q.type === "mcq") key = "mcq";
+    else if (q.type === "multi") key = "multi";
+    else if (q.type === "integer") key = "integer";
+    else if (q.type === "matrix") throw new Error("Missing question-level marking scheme for matrix question " + (q.id || "?"));
+    else throw new Error("Unsupported normalized question type: " + q.type);
     var m = marking && marking[key];
     if (!m) throw new Error("Missing marking scheme for question " + (q.id || "?"));
-    return { c:m.c, w:m.w, p:0, wm:"perOption" };
+    return { c:m.c, w:m.w, p:0, wm:"perOption", pm:"standard" };
   }
   function evaluateQuestion(q, response, marking) {
     var mk = schemeFor(q, marking);
@@ -38,10 +55,10 @@
       if (!matrixAttempted) return result("u", 0, mk.c, 0, 0, false);
       var matrixExact = matrixWrong === 0 && matrixCorrect === q.ans.reduce(function (n, row) { return n + row.length; }, 0);
       if (matrixExact) return result("c", mk.c, mk.c, matrixCorrect, 0, true);
-      var matrixPartial = Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
+      var matrixPartial = mk.pm === "noPartialIfWrong" && matrixWrong > 0 ? 0 : Math.min(mk.c, (finite(mk.p) ? mk.p : 0) * matrixCorrect);
       var matrixPenaltyCount = matrixWrong === 0 ? 0 : (mk.wm === "flat" ? 1 : matrixWrong);
       var matrixMarks = round(matrixPartial + mk.w * matrixPenaltyCount);
-      var matrixStatus = matrixMarks > 0 || (matrixCorrect > 0 && matrixWrong === 0) ? "p" : "w";
+      var matrixStatus = matrixCorrect > 0 ? "p" : "w";
       return result(matrixStatus, matrixMarks, mk.c, matrixCorrect, matrixWrong, true);
     }
     if (q.type === "multi") {
@@ -53,10 +70,10 @@
       var exact = incorrectSelected === 0 && correctSelected === correctSet.length;
       if (exact) return result("c", mk.c, mk.c, correctSelected, 0, true);
       var partialRate = finite(mk.p) && mk.p > 0 ? mk.p : 0;
-      var partial = Math.min(mk.c, partialRate * correctSelected);
+      var partial = mk.pm === "noPartialIfWrong" && incorrectSelected > 0 ? 0 : Math.min(mk.c, partialRate * correctSelected);
       var penaltyCount = incorrectSelected === 0 ? 0 : (mk.wm === "flat" ? 1 : incorrectSelected);
       var marks = round(partial + (mk.w * penaltyCount));
-      var multiStatus = marks > 0 || (correctSelected > 0 && incorrectSelected === 0) ? "p" : "w";
+      var multiStatus = correctSelected > 0 ? "p" : "w";
       return result(multiStatus, marks, mk.c, correctSelected, incorrectSelected, true);
     }
     if (q.type === "integer") {
@@ -104,6 +121,6 @@
     return { total:total, maxMarks:maximum, sections:sectionResults, subjects:Object.keys(subjects).sort().map(function (k) { return subjects[k]; }), questions:questionResults, counts:totals };
   }
   function serialize(report) { return JSON.stringify(report); }
-  root.PaperScoring = { evaluateQuestion:evaluateQuestion, evaluatePaper:evaluatePaper, serialize:serialize };
+  root.PaperScoring = { evaluateQuestion:evaluateQuestion, evaluatePaper:evaluatePaper, serialize:serialize, normalizeNumericResponse:normalizeNumericResponse };
   if (typeof module !== "undefined" && module.exports) module.exports = root.PaperScoring;
 })(typeof globalThis !== "undefined" ? globalThis : this);

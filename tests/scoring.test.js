@@ -124,3 +124,48 @@ test('multiple correct-only subset remains partial even when partial marks are z
   assert.equal(r.status,'p');
   assert.equal(r.marks,0);
 });
+
+test('normalizes comma decimals and typographic minus for numerical responses', () => {
+  assert.deepEqual(scoring.normalizeNumericResponse('2,5'), {valid:true,empty:false,value:'2.5',changed:true});
+  assert.deepEqual(scoring.normalizeNumericResponse('−7'), {valid:true,empty:false,value:'-7',changed:true});
+  assert.equal(scoring.normalizeNumericResponse('7e0').value, '7e0');
+});
+
+test('rejects unsupported numeric characters without storing a scoreable response', () => {
+  const nonAscii = scoring.normalizeNumericResponse('٢');
+  const multipleCommas = scoring.normalizeNumericResponse('1,2,3');
+  assert.equal(nonAscii.valid, false);
+  assert.equal(multipleCommas.valid, false);
+  assert.equal(scoring.normalizeNumericResponse('').empty, true);
+});
+
+test('JEE Advanced noPartialIfWrong awards partial only for correct-only subsets', () => {
+  const item = q('multi',[0,1,2],{c:6,w:-2,p:1,wm:'flat',pm:'noPartialIfWrong'});
+  assert.equal(scoring.evaluateQuestion(item,[0,1]).marks,2);
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).marks,-2);
+  assert.equal(scoring.evaluateQuestion(item,[0,1,2]).marks,6);
+  assert.equal(scoring.evaluateQuestion(item,[]).marks,0);
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).status,'p');
+});
+
+test('legacy multi-select marking remains unchanged without a partialMode setting', () => {
+  const item = q('multi',[0,1,2],{c:6,w:-2,p:1,wm:'flat'});
+  assert.equal(scoring.evaluateQuestion(item,[0,1,3]).marks,0);
+});
+
+test('mixed multi-select with zero net marks is still classified as partially correct', () => {
+  const result = scoring.evaluateQuestion(q('multi',[0,1],{c:4,w:-1,p:1,wm:'flat'}),[0,2]);
+  assert.equal(result.marks,0);
+  assert.equal(result.status,'p');
+});
+
+test('mixed matrix response with zero net marks is still classified as partially correct', () => {
+  const result = scoring.evaluateQuestion(q('matrix',[[0,1]],{c:4,w:-1,p:1,wm:'flat'}),[[0,2]]);
+  assert.equal(result.marks,0);
+  assert.equal(result.status,'p');
+});
+
+test('unknown question types and matrix questions without question-level marking fail explicitly', () => {
+  assert.throws(() => scoring.evaluateQuestion(q('unknown',0,{c:4,w:-1}),0), /Unsupported normalized question type/);
+  assert.throws(() => scoring.evaluateQuestion({type:'matrix',ans:[[0]]},[[0]],legacy), /Missing question-level marking scheme for matrix/);
+});

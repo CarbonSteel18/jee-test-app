@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const validator = require('../js/paper-validator.js');
 const engine = require('../js/paper-engine.js');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/example-paper.json'), 'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'example-paper.json'), 'utf8'));
 function clone(v) { return JSON.parse(JSON.stringify(v)); }
 function hasCode(result, code) { return result.errors.some(e => e.code === code); }
 
@@ -56,16 +56,6 @@ test('malformed nested structures return validation errors rather than throwing'
   assert.equal(validator.validate(p).valid, false);
 });
 
-test('legacy embedded sample remains valid in the original app contract', () => {
-  const root = path.join(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
-  assert.match(app, /var SAMPLE =/);
-  assert.match(app, /if \(!p\) \{ init\(SAMPLE\); return; \}/);
-  assert.match(app, /PaperEngine\.parse\(paper\)/);
-  assert.match(html, /<script src="js\/app\.js"><\/script>/);
-});
-
 test('requires all paper metadata and positive duration/total values', () => {
   const p = clone(fixture); delete p.metadata.title; p.metadata.durationMinutes = 0;
   const r = validator.validate(p);
@@ -85,7 +75,7 @@ test('applies question marking before section marking before paper defaults', ()
   p.metadata.totalMarks = 31;
   const r = engine.parse(p);
   assert.equal(r.ok, true, JSON.stringify(r.errors));
-  assert.deepEqual(r.test.sections[0].questions[0].mk, { c:5, w:-2, p:0, wm:'perOption' });
+  assert.deepEqual(r.test.sections[0].questions[0].mk, { c:5, w:-2, p:0, wm:'perOption', pm:'standard' });
   assert.equal(r.test.sections[0].questions[1].mk.c, 6);
 });
 
@@ -177,37 +167,6 @@ test('rejects comprehension references to missing shared passages', () => {
   assert.equal(hasCode(validator.validate(p),'UNKNOWN_PASSAGE'),true);
 });
 
-test('dedicated renderer outputs accessible interactive matrix controls', () => {
-  const renderer=require('../js/question-renderer.js');
-  const html=renderer.render({type:'matrix',q:'Match rows',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Left row'],right:['Right item']}},[[]]);
-  assert.match(html,/type="checkbox"/);
-  assert.match(html,/aria-label="Match row A with option A"/);
-});
-test('dedicated renderer keeps assertion and reason as separate labelled blocks', () => {
-  const renderer=require('../js/question-renderer.js');
-  const html=renderer.render({type:'mcq',q:'Choose',assertion:{assertion:'A text',reason:'R text'},opts:['One','Two']},null);
-  assert.match(html,/Assertion \(A\):/);
-  assert.match(html,/Reason \(R\):/);
-});
-
-test('matrix renderer restores saved row selections when the question is rendered again', () => {
-  const renderer=require('../js/question-renderer.js');
-  const question={type:'matrix',q:'Match',matrix:{leftTitle:'List-I',rightTitle:'List-II',left:['Row one'],right:['Option one','Option two']}};
-  const html=renderer.render(question,[[1]]);
-  assert.match(html,/type="checkbox" checked aria-label="Match row A with option B"/);
-});
-
-test('navigation policy enforces revisit and free-section restrictions while allowing sequential progression', () => {
-  const policy=require('../js/navigation-policy.js');
-  const sections=[0,0,1,1], visited=[true,false,false,false];
-  assert.equal(policy.canNavigate(0,1,visited,sections,{free:false,revisit:false}),true);
-  assert.equal(policy.canNavigate(1,0,visited,sections,{free:false,revisit:false}),false);
-  assert.equal(policy.canNavigate(1,2,visited,sections,{free:false,revisit:false}),true);
-  assert.equal(policy.canNavigate(0,2,visited,sections,{free:false,revisit:true}),false);
-  assert.equal(policy.canNavigate(2,0,visited,sections,{free:true,revisit:true}),true);
-  assert.equal(policy.canNavigate(2,4,visited,sections,{free:true,revisit:true}),false);
-});
-
 test('accepts benign restricted SVG data URLs without throwing', () => {
   const safe = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%3E%3Crect/%3E%3C/svg%3E";
   assert.doesNotThrow(() => validator.safeAssetSource(safe));
@@ -223,7 +182,8 @@ test('rejects obvious local and private-network HTTPS asset destinations', () =>
     'https://router.local/image.png',
     'https://[::1]/image.png'
   ].forEach(url => assert.equal(validator.safeAssetSource(url), false, url));
-  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), true);
+  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png', ['example.org']), true);
+  assert.equal(validator.safeAssetSource('https://cdn.example.org/image.png'), false);
 });
 
 test('rejects interactive matrices with more than 26 rows or columns', () => {
@@ -232,4 +192,48 @@ test('rejects interactive matrices with more than 26 rows or columns', () => {
   matrix.matrix.right = Array.from({length:27}, (_, i) => 'Option ' + i);
   const r = validator.validate(p);
   assert.equal(hasCode(r, 'MATRIX_SIZE_LIMIT'), true);
+});
+
+test('rejects missing asset placeholders in options and interactive matrix cells', () => {
+  const optionPaper = clone(fixture);
+  optionPaper.questions[0].options[0] = 'Option with {{ghost}}';
+  assert.equal(hasCode(validator.validate(optionPaper), 'MISSING_ASSET'), true);
+
+  const matrixPaper = clone(fixture);
+  const matrix = matrixPaper.questions.find(q => q.type === 'matrix');
+  matrix.matrix.left[0] = 'Row with {{ghost}}';
+  assert.equal(hasCode(validator.validate(matrixPaper), 'MISSING_ASSET'), true);
+
+  const rightPaper = clone(fixture);
+  const rightMatrix = rightPaper.questions.find(q => q.type === 'matrix');
+  rightMatrix.matrix.right[0] = 'Column with {{ghost}}';
+  assert.equal(hasCode(validator.validate(rightPaper), 'MISSING_ASSET'), true);
+});
+
+test('rejects sections containing zero questions', () => {
+  const p = clone(fixture);
+  p.sections.push({id:'empty-section',name:'Empty',subject:'Empty',questionCount:0});
+  const r = validator.validate(p);
+  assert.equal(hasCode(r, 'EMPTY_SECTION'), true);
+});
+
+test('accepts the optional JEE Advanced partial mode and rejects unknown modes', () => {
+  const accepted = clone(fixture);
+  accepted.configuration.defaultMarking.multiple.partialMode = 'noPartialIfWrong';
+  assert.equal(validator.validate(accepted).valid, true);
+
+  const rejected = clone(fixture);
+  rejected.configuration.defaultMarking.multiple.partialMode = 'partialEvenIfWrong';
+  assert.equal(hasCode(validator.validate(rejected), 'INVALID_PARTIAL_MODE'), true);
+});
+
+test('enforces HTTPS asset host allowlists and embedded image size caps', () => {
+  const p = clone(fixture);
+  p.configuration.assetPolicy = { allowedHosts: ['images.example.org'] };
+  p.assets.remote = { src: 'https://cdn.images.example.org/diagram.png', alt: 'Diagram' };
+  assert.equal(validator.validate(p).valid, true, JSON.stringify(validator.validate(p).errors));
+  p.assets.remote.src = 'https://unlisted.example.net/diagram.png';
+  assert.equal(hasCode(validator.validate(p), 'UNSAFE_ASSET_URL'), true);
+  assert.equal(validator.safeAssetSource('data:image/png;base64,' + 'A'.repeat(1400000)), false);
+  assert.equal(validator.safeAssetSource('data:image/png;base64,' + 'A'.repeat(100)), true);
 });

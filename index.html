@@ -21,7 +21,7 @@ h2{font-size:18px;margin:0 0 10px}
 table{border-collapse:collapse;width:100%}
 td,th{border-bottom:1px solid #e3e7ed;padding:7px 8px;text-align:left}
 .key{display:inline-block;width:26px;height:26px;border-radius:4px;text-align:center;line-height:26px;font-size:13px;margin-right:6px;vertical-align:middle}
-.nv{background:#d9dde3;color:#333}.na{background:#d9473a;color:#fff}.ans{background:#3a9d4b;color:#fff}.mr{background:#7b4bb3;color:#fff}.amr{background:#7b4bb3;color:#fff;position:relative}
+.nv{background:#d9dde3;color:#333}.na{background:#c0392b;color:#fff}.ans{background:#2e7d32;color:#fff}.mr{background:#7b4bb3;color:#fff}.amr{background:#7b4bb3;color:#fff;position:relative}
 .amr::after{content:"";position:absolute;right:2px;bottom:2px;width:7px;height:7px;border-radius:50%;background:#5fe07a}
 #test{display:flex;flex-direction:column;height:100%}
 header{display:flex;align-items:center;gap:10px;background:#1d4f91;color:#fff;padding:8px 14px}
@@ -39,7 +39,7 @@ header button{padding:6px 12px;border-color:#fff;background:transparent;color:#f
 .qh small{font-weight:400;color:#556}
 .qt{margin-bottom:14px;font-size:17px}
 .qt img,.opt img{max-width:100%}
-.opt{display:flex;align-items:flex-start;gap:10px;border:1px solid #cbd3de;border-radius:5px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.opt{display:flex;align-items:flex-start;gap:10px;border:1px solid #cbd3de;border-radius:5px;padding:10px 12px;margin-bottom:8px;cursor:pointer}.answer-group{border:0;margin:0;padding:0;min-width:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .opt.sel{border-color:#1d4f91;background:#e9f1fb}
 .opt input{margin-top:5px}
 #num{font-size:20px;padding:9px 12px;width:180px;border:1px solid #9aa6b6;border-radius:4px}
@@ -58,13 +58,15 @@ footer .sp{flex:1}
 .assertion-block{border:1px solid #cbd3de;border-radius:5px;padding:12px;margin:12px 0;background:#fafbfd}.assertion-block p{margin:4px 0}.matrix-wrap{overflow-x:auto}.matrix-interactive{min-width:520px}.matrix-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.matrix-choice{display:flex;align-items:flex-start;gap:6px;padding:6px;border:1px solid #d7dee8;border-radius:4px}.matrix-choice input{margin-top:4px}.matrix-choice:has(input:checked){background:#e9f1fb;border-color:#1d4f91}.big{font-size:34px;font-weight:700}
 @media(max-width:800px){
  #pbtn{display:block}
- #pal{position:fixed;top:0;bottom:0;right:0;width:82%;max-width:300px;transform:translateX(100%);transition:transform .2s;z-index:5;box-shadow:-4px 0 14px rgba(0,0,0,.25)}
- #pal.open{transform:none}
+ #pal{position:fixed;top:0;bottom:0;right:0;width:82%;max-width:300px;transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:6;box-shadow:-4px 0 14px rgba(0,0,0,.25)}
+ #palBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:5}
+ #palBackdrop:not([hidden]){display:block}
+ #pal.open{transform:none;visibility:visible}
  #qbox{padding:14px}
  footer button{flex:1 1 40%}
  footer .sp{display:none}
 }
-</style>
+.asset-fallback{display:inline-block;padding:4px 8px;border:1px dashed #8a94a3;border-radius:4px;color:#596579;background:#f7f9fc;font-size:13px;max-width:100%}\n</style>
 </head>
 <body>
 
@@ -73,15 +75,17 @@ footer .sp{flex:1}
 <div id="test" hidden>
  <header>
   <div id="ttl"></div>
-  <div id="clock"></div>
-  <button id="pbtn" onclick="togglePal()">Palette</button>
-  <button onclick="askSubmit()">Submit</button>
+  <div id="clock" aria-label="Time remaining" aria-live="off"></div>
+  <button id="pbtn" type="button" aria-controls="pal" aria-expanded="false" onclick="togglePal()">Palette</button>
+  <button id="submitBtn" type="button" onclick="askSubmit()">Submit</button>
  </header>
  <nav id="tabs"></nav>
  <div id="wrap">
   <main id="qbox"></main>
-  <aside id="pal"></aside>
+  <div id="palBackdrop" hidden onclick="closePal()" aria-hidden="true"></div>
+  <aside id="pal" inert></aside>
  </div>
+ <div id="submitError" class="notice error-list" role="alert" hidden></div>
  <footer>
   <button onclick="markNext()">Mark for review &amp; next</button>
   <button onclick="clearAns()">Clear response</button>
@@ -92,7 +96,8 @@ footer .sp{flex:1}
 </div>
 
 <div id="result" class="screen" hidden></div>
-<div id="modal" hidden><div class="card" id="mbody"></div></div>
+<div id="modal" hidden><div class="card" id="mbody" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"></div></div>
+<div id="timeStatus" class="sr-only" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
