@@ -8,31 +8,31 @@
   }
   // Rich text is accepted only after the paper engine's sanitizer. If the renderer
   // is used independently, fall back to text escaping rather than trusting HTML.
-  function rich(value) {
+  function rich(value, allowedHosts) {
     var text = String(value == null ? "" : value);
     if (root.PaperEngine && typeof root.PaperEngine.sanitizeMarkup === "function")
-      return root.PaperEngine.sanitizeMarkup(text);
+      return root.PaperEngine.sanitizeMarkup(text, allowedHosts);
     return esc(text);
   }
   function render(q, answer) {
     var html = "";
-    if (q.passage) html += '<section class="passage" aria-label="Comprehension passage"><b>Passage</b><div>' + rich(q.passage) + '</div></section>';
+    if (q.passage) html += '<section class="passage" aria-label="Comprehension passage"><b>Passage</b><div>' + rich(q.passage, q.assetAllowedHosts) + '</div></section>';
     if (q.assertion) {
       var assertionText = typeof q.assertion === "string" ? q.assertion : q.assertion.assertion;
       var reasonText = typeof q.assertion === "string" ? q.reason : q.assertion.reason;
-      html += '<section class="assertion-block"><p><b>Assertion (A):</b> ' + rich(assertionText) + '</p><p><b>Reason (R):</b> ' + rich(reasonText) + '</p></section>';
+      html += '<section class="assertion-block"><p><b>Assertion (A):</b> ' + rich(assertionText, q.assetAllowedHosts) + '</p><p><b>Reason (R):</b> ' + rich(reasonText, q.assetAllowedHosts) + '</p></section>';
     }
-    html += '<div class="qt" id="questionText">' + rich(q.q) + '</div>';
+    html += '<div class="qt" id="questionText">' + rich(q.q, q.assetAllowedHosts) + '</div>';
     if (q.type === "matrix") {
-      html += '<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend><div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th scope="col">' + rich(q.matrix.leftTitle) + '</th><th scope="col">' + rich(q.matrix.rightTitle) + '</th></tr></thead><tbody>';
+      html += '<fieldset class="answer-group" aria-labelledby="questionText"><legend class="sr-only">Answer choices</legend><div class="matrix-wrap"><table class="mt matrix-interactive"><thead><tr><th scope="col">' + rich(q.matrix.leftTitle, q.assetAllowedHosts) + '</th><th scope="col">' + rich(q.matrix.rightTitle, q.assetAllowedHosts) + '</th></tr></thead><tbody>';
       q.matrix.left.forEach(function (left, ri) {
-        html += '<tr><th scope="row">' + rich(left) + '</th><td><div class="matrix-choices">';
+        html += '<tr><th scope="row">' + rich(left, q.assetAllowedHosts) + '</th><td><div class="matrix-choices">';
         q.matrix.right.forEach(function (right, ci) {
           var selected = Array.isArray(answer) && Array.isArray(answer[ri]) && answer[ri].indexOf(ci) >= 0;
           var optionLabel = String.fromCharCode(65 + ci);
           // The checkbox is inside a label containing the complete visible option text.
           // Do not override that accessible name with a generic A/B/C-only aria-label.
-          html += '<label class="matrix-choice"><input type="checkbox" ' + (selected ? 'checked ' : '') + 'onchange="pickMatrix(' + ri + ',' + ci + ')"><span><b>(' + optionLabel + ')</b> ' + rich(right) + '</span></label>';
+          html += '<label class="matrix-choice"><input type="checkbox" ' + (selected ? 'checked ' : '') + 'onchange="pickMatrix(' + ri + ',' + ci + ')"><span><b>(' + optionLabel + ')</b> ' + rich(right, q.assetAllowedHosts) + '</span></label>';
         });
         html += '</div></td></tr>';
       });
@@ -45,7 +45,7 @@
         var selected = q.type === "mcq" ? answer === index : (Array.isArray(answer) && answer.indexOf(index) >= 0);
         var optionLabel = String.fromCharCode(65 + index);
         // The wrapping label supplies the accessible name, including the actual option text.
-        html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + optionLabel + ') ' + rich(option) + '</span></label>';
+        html += '<label class="opt' + (selected ? ' sel' : '') + '"><input type="' + (q.type === "mcq" ? 'radio' : 'checkbox') + '" name="o" ' + (selected ? 'checked ' : '') + 'onchange="pick(' + index + ')"><span>(' + optionLabel + ') ' + rich(option, q.assetAllowedHosts) + '</span></label>';
       });
       html += '</fieldset>';
     }
