@@ -6,6 +6,29 @@
 <title>JEE Test</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
+/* Theme toggle: browser-local light/dark preference. */
+:root{color-scheme:light}
+body[data-theme="dark"]{color-scheme:dark;background:#0b1220;color:#e7edf7}
+body[data-theme="dark"] .box,body[data-theme="dark"] #qbox,body[data-theme="dark"] footer,body[data-theme="dark"] #modal .card{background:#111c2e;color:#e7edf7;border-color:#30415b}
+body[data-theme="dark"] #pal{background:#17243a;border-color:#30415b}
+body[data-theme="dark"] #tabs{background:#1d2d46;border-color:#30415b}
+body[data-theme="dark"] #tabs button{color:#e7edf7}
+body[data-theme="dark"] #tabs button.on{background:#111c2e;color:#e7edf7}
+body[data-theme="dark"] button{background:#17243a;color:#e7edf7;border-color:#40536f}
+body[data-theme="dark"] button.pri{background:#79aefc;border-color:#79aefc;color:#071326}
+body[data-theme="dark"] button.danger{background:#c94f49;border-color:#c94f49;color:#fff}
+body[data-theme="dark"] header{background:#142b49;color:#f4f7fc}
+body[data-theme="dark"] header button{background:transparent;color:#f4f7fc;border-color:#7896bd}
+body[data-theme="dark"] .opt{background:#17243a;border-color:#30415b;color:#e7edf7}
+body[data-theme="dark"] .opt.sel{background:#1a3457;border-color:#79aefc}
+body[data-theme="dark"] .notice,body[data-theme="dark"] .sol,body[data-theme="dark"] .passage,body[data-theme="dark"] .assertion-block{background:#17243a;border-color:#30415b;color:#e7edf7}
+body[data-theme="dark"] td,body[data-theme="dark"] th{border-color:#263750}
+body[data-theme="dark"] .qh{border-color:#263750}
+body[data-theme="dark"] .muted,body[data-theme="dark"] .import-help,body[data-theme="dark"] .qh small{color:#a5b3c8}
+body[data-theme="dark"] #num,body[data-theme="dark"] input,body[data-theme="dark"] select{background:#17243a;color:#e7edf7;border-color:#40536f}
+#site-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:#1d4f91;color:#fff}
+#site-header button{padding:6px 12px;border-color:#fff;background:transparent;color:#fff}
+body[data-theme="dark"] #site-header{background:#142b49}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c2430;background:#f3f5f8;font-size:16px;line-height:1.5}
@@ -70,6 +93,7 @@ footer .sp{flex:1}
 </head>
 <body>
 
+<div id="site-header"><strong>JEE Test</strong><button type="button" data-theme-toggle aria-pressed="false">Dark mode</button></div>
 <div id="intro" class="screen"></div>
 
 <div id="test" hidden>
@@ -77,6 +101,7 @@ footer .sp{flex:1}
   <div id="ttl"></div>
   <div id="clock" aria-label="Time remaining" aria-live="off"></div>
   <button id="pbtn" type="button" aria-controls="pal" aria-expanded="false" onclick="togglePal()">Palette</button>
+  <button type="button" data-theme-toggle aria-pressed="false">Dark mode</button>
   <button id="submitBtn" type="button" onclick="askSubmit()">Submit</button>
  </header>
  <nav id="tabs"></nav>
@@ -107,6 +132,7 @@ footer .sp{flex:1}
 <script src="js/question-renderer.js"></script>
 <script src="js/navigation-policy.js"></script>
 <script src="js/scoring-engine.js"></script>
+<script src="js/theme-toggle.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
