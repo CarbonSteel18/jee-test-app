@@ -109,3 +109,20 @@ test('sanitizer fallback escapes all markup, including unterminated tags', () =>
     global.DOMParser = saved;
   }
 });
+
+test('sanitizer classifies SVG diagrams separately from raster images', () => {
+  const svg = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath stroke=%22black%22 d=%22M0 0L1 1%22/%3E%3C/svg%3E';
+  const clean = engine.sanitizeMarkup('<img src="' + svg + '" alt="Vector"><img src="data:image/png;base64,AAAA" alt="Raster">');
+  const parsed = new dom.window.DOMParser().parseFromString(clean, 'text/html');
+  const images = parsed.querySelectorAll('img');
+  assert.equal(images.length, 2);
+  assert.equal(images[0].classList.contains('paper-asset--vector'), true);
+  assert.equal(images[1].classList.contains('paper-asset--static'), true);
+  assert.equal(images[1].classList.contains('paper-asset'), true);
+});
+
+test('sanitizer does not trust author-supplied image classes', () => {
+  const clean = engine.sanitizeMarkup('<img class="paper-asset--vector attacker" src="data:image/png;base64,AAAA">');
+  const parsed = new dom.window.DOMParser().parseFromString(clean, 'text/html');
+  assert.equal(parsed.querySelector('img').className, 'paper-asset paper-asset--static');
+});
