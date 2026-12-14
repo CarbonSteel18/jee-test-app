@@ -129,8 +129,10 @@ function start(){
   cur = 0; V[0] = true; running = true;
   announcedTimeWarnings = {};
   $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true; $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
-  announcedTimeWarnings = {};
-  timer = setInterval(tick, 1000); tick(); render();
+  $("pauseBtn").textContent = "Pause"; $("pauseBtn").setAttribute("aria-pressed", "false");
+  $("clock").removeAttribute("data-paused");
+  examTimer = ExamTimer.create(T.duration * 60000, { onTick: tick, onExpire: finish });
+  examTimer.start(); render();
 }
 function tick(remainingMs){
   var left = Math.max(0, Math.ceil(remainingMs / 1000));
