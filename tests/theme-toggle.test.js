@@ -19,8 +19,10 @@ function harness(saved = null) {
     };
   }
   const buttons = [button(), button()];
+  const dispatched = [];
   const document = {
     readyState: "complete",
+    dispatchEvent(event) { dispatched.push(event); },
     body: {
       setAttribute(name, value) { attrs[name] = value; },
       getAttribute(name) { return attrs[name]; }
@@ -32,8 +34,9 @@ function harness(saved = null) {
     getItem(key) { return store.has(key) ? store.get(key) : null; },
     setItem(key, value) { store.set(key, value); }
   };
-  vm.runInNewContext(source, { document, localStorage });
-  return { attrs, buttons, store, click: () => buttons[0].addEventListener && listeners.click() };
+  function CustomEvent(type, options) { this.type = type; this.detail = options && options.detail; }
+  vm.runInNewContext(source, { document, localStorage, CustomEvent });
+  return { attrs, buttons, store, dispatched, click: () => buttons[0].addEventListener && listeners.click() };
 }
 
 test("defaults to light mode and labels both theme buttons", () => {
@@ -63,4 +66,13 @@ test("switches to dark mode and updates accessible button state", () => {
     assert.equal(button.attrs["aria-pressed"], "true");
     assert.equal(button.attrs["aria-label"], "Switch to light mode");
   }
+});
+
+test("dispatches a theme-change event for theme-aware renderers", () => {
+  const h = harness();
+  assert.equal(h.dispatched[0].type, "jee-theme-change");
+  assert.equal(h.dispatched[0].detail.theme, "light");
+  h.click();
+  assert.equal(h.dispatched[1].type, "jee-theme-change");
+  assert.equal(h.dispatched[1].detail.theme, "dark");
 });

@@ -11,6 +11,8 @@
   }
   function applyTheme(theme) {
     document.body.setAttribute("data-theme", theme);
+    // Renderers such as future canvas-based graphs can redraw without owning theme state.
+    document.dispatchEvent(new CustomEvent("jee-theme-change", { detail: { theme: theme } }));
     buttons.forEach(function (button) {
       var dark = theme === "dark";
       button.textContent = dark ? "Light mode" : "Dark mode";

@@ -21,7 +21,12 @@
           if (child.tagName === "IMG") {
             var src = child.getAttribute("src") || "";
             if (!root.PaperValidator.safeAssetSource(src, allowedHosts)) child.remove();
-            else { child.setAttribute("loading", "lazy"); child.setAttribute("referrerpolicy", "no-referrer"); }
+            else {
+              var isVector = /^data:image\/svg\+xml(?:[;,])/i.test(src) || /\.svg(?:[?#]|$)/i.test(src);
+              child.classList.add("paper-asset", isVector ? "paper-asset--vector" : "paper-asset--static");
+              child.setAttribute("loading", "lazy");
+              child.setAttribute("referrerpolicy", "no-referrer");
+            }
           } else clean(child);
         } else if (child.nodeType !== 3) child.remove();
       });
