@@ -6,6 +6,7 @@ const dom = new JSDOM('');
 global.DOMParser = dom.window.DOMParser;
 const validator = require('../js/paper-validator.js');
 const engine = require('../js/paper-engine.js');
+const renderer = require('../js/question-renderer.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'example-paper.json'), 'utf8'));
@@ -62,6 +63,41 @@ test('paper engine returns validation warnings and sanitizes disallowed tags to 
   const q = result.test.sections[0].questions[0];
   assert.match(q.q, /alert\(1\)/);
   assert.doesNotMatch(q.q, /<svg|<script/i);
+});
+
+
+test('allowlisted HTTPS images survive engine and renderer sanitization passes', () => {
+  const paper = clone(fixture);
+  paper.configuration.assetPolicy = { allowedHosts: ['images.example.org'] };
+  paper.assets = {
+    ...(paper.assets || {}),
+    remoteDiagram: { src: 'https://cdn.images.example.org/diagram.png', alt: 'Approved diagram' }
+  };
+  paper.questions[0].statement += ' {{remoteDiagram}}';
+
+  const result = engine.parse(paper);
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  const question = result.test.sections[0].questions[0];
+  assert.match(question.q, /<img[^>]+src="https:\/\/cdn\.images\.example\.org\/diagram\.png"/);
+  assert.match(question.q, /alt="Approved diagram"/);
+
+  const rendered = renderer.render(question, null);
+  assert.match(rendered, /<img[^>]+src="https:\/\/cdn\.images\.example\.org\/diagram\.png"/);
+  assert.match(rendered, /alt="Approved diagram"/);
+});
+
+test('unlisted HTTPS image hosts remain rejected by paper validation', () => {
+  const paper = clone(fixture);
+  paper.configuration.assetPolicy = { allowedHosts: ['images.example.org'] };
+  paper.assets = {
+    ...(paper.assets || {}),
+    remoteDiagram: { src: 'https://unlisted.example.net/diagram.png', alt: 'Untrusted diagram' }
+  };
+  paper.questions[0].statement += ' {{remoteDiagram}}';
+
+  const result = engine.parse(paper);
+  assert.equal(result.ok, false);
+  assert.equal(result.errors.some(error => error.code === 'UNSAFE_ASSET_URL'), true);
 });
 
 test('sanitizer fallback escapes all markup, including unterminated tags', () => {
