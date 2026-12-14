@@ -100,6 +100,7 @@ footer .sp{flex:1}
  <header>
   <div id="ttl"></div>
   <div id="clock" aria-label="Time remaining" aria-live="off"></div>
+  <button id="pauseBtn" type="button" onclick="toggleTimerPause()" aria-pressed="false">Pause</button>
   <button id="pbtn" type="button" aria-controls="pal" aria-expanded="false" onclick="togglePal()">Palette</button>
   <button type="button" data-theme-toggle aria-pressed="false">Dark mode</button>
   <button id="submitBtn" type="button" onclick="askSubmit()">Submit</button>
@@ -133,6 +134,7 @@ footer .sp{flex:1}
 <script src="js/navigation-policy.js"></script>
 <script src="js/scoring-engine.js"></script>
 <script src="js/theme-toggle.js"></script>
+<script src="js/exam-timer.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

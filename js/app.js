@@ -27,7 +27,7 @@ var SAMPLE = {
 };
 
 /* ---------- State ---------- */
-var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false, announcedTimeWarnings = {};
+var T, Q = [], A = [], V = [], M = [], cur = 0, running = false, examTimer = null, announcedTimeWarnings = {};
 var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Numerical answer", matrix:"Matrix match" };
 function $(id){ return document.getElementById(id); }
 function sign(n){ return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); }
@@ -127,20 +127,38 @@ function showImportError(filename, errors){
 function start(){
   Q.forEach(function(q, i){ A[i] = null; V[i] = false; M[i] = false; });
   cur = 0; V[0] = true; running = true;
-  endAt = Date.now() + T.duration * 60000;
-  $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true; $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
   announcedTimeWarnings = {};
-  timer = setInterval(tick, 1000); tick(); render();
+  $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true; $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
+  $("pauseBtn").textContent = "Pause"; $("pauseBtn").setAttribute("aria-pressed", "false");
+  $("clock").removeAttribute("data-paused");
+  examTimer = ExamTimer.create(T.duration * 60000, { onTick: tick, onExpire: finish });
+  examTimer.start(); render();
 }
-function tick(){
-  var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+function tick(remainingMs){
+  var left = Math.max(0, Math.ceil(remainingMs / 1000));
   var h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
   $("clock").textContent = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-  if ((left === 600 || left === 300) && !announcedTimeWarnings[left]) {
-    announcedTimeWarnings[left] = true;
-    $("timeStatus").textContent = left === 600 ? "10 minutes remaining." : "5 minutes remaining.";
+  $("clock").setAttribute("aria-label", "Time remaining: " + h + " hours, " + m + " minutes, " + s + " seconds");
+  [600, 300].forEach(function(mark){ if (left <= mark && !announcedTimeWarnings[mark]) {
+    announcedTimeWarnings[mark] = true;
+    $("timeStatus").textContent = mark === 600 ? "10 minutes remaining." : "5 minutes remaining.";
+  }});
+}
+function toggleTimerPause(){
+  if (!running || !examTimer) return;
+  if (examTimer.isPaused()) {
+    examTimer.resume();
+    $("pauseBtn").textContent = "Pause";
+    $("pauseBtn").setAttribute("aria-pressed", "false");
+    $("clock").setAttribute("data-paused", "false");
+    $("timeStatus").textContent = "Timer resumed.";
+  } else {
+    examTimer.pause();
+    $("pauseBtn").textContent = "Resume";
+    $("pauseBtn").setAttribute("aria-pressed", "true");
+    $("clock").setAttribute("data-paused", "true");
+    $("timeStatus").textContent = "Timer paused.";
   }
-  if (left === 0) finish();
 }
 function has(i){ var a = A[i]; if (a === null || a === undefined || a === "") return false; if (Q[i] && Q[i].type === "matrix") return Array.isArray(a) && a.some(function (row) { return Array.isArray(row) && row.length > 0; }); return !(Array.isArray(a) && !a.length); }
 function status(i){
@@ -307,7 +325,7 @@ function finish(){
   } catch (error) {
     // Preserve the live attempt if scoring encounters malformed or corrupted state.
     // Stop repeated timeout retries; the student can inspect/correct and retry.
-    clearInterval(timer); timer = null;
+    if (examTimer) examTimer.pause();
     $("submitError").textContent = "The result could not be calculated. Your answers are still present in this page. Review the attempt and retry scoring. " + (error && error.message ? error.message : "");
     $("submitError").hidden = false;
     var retry = document.createElement("button");
@@ -315,7 +333,7 @@ function finish(){
     $("submitError").appendChild(retry);
     return;
   }
-  running = false; clearInterval(timer); timer = null;
+  running = false; if (examTimer) examTimer.stop(); examTimer = null;
   $("submitError").hidden = true;
   $("modal").hidden = true; $("test").hidden = true; $("result").hidden = false;
   window.lastTestReport = report;
