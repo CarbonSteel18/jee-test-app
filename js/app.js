@@ -299,6 +299,9 @@ function show(q, a){
   }).join("; ");
   return a;
 }
+function printResults(){
+  window.print();
+}
 function finish(){
   if (!running) return;
   var report;
@@ -342,7 +345,7 @@ function finish(){
     '<div class="muted">Correct: ' + report.counts.correct + ' · Partial: ' + report.counts.partial + ' · Wrong: ' + report.counts.wrong + ' · Unattempted: ' + report.counts.unattempted + '</div></div>' +
     '<div class="box"><h2>Section performance</h2><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
     '<div class="box"><h2>Subject performance</h2><table><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th></tr>' + subjectRows + '</table></div>' +
-    '<h2>Review</h2>' + rv + '<button class="pri" onclick="location.reload()">Back to start</button>';
+    '<div class="no-print" style="margin:12px 0"><button class="pri" type="button" onclick="printResults()">Print results</button></div><h2>Review</h2>' + rv + '<button class="pri no-print" onclick="location.reload()">Back to start</button>';
   window.scrollTo(0, 0); math($("result"));
 }
 window.addEventListener("beforeunload", function(e){ if (running) { e.preventDefault(); e.returnValue = ""; } });
