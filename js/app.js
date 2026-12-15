@@ -300,7 +300,11 @@ function show(q, a){
   return a;
 }
 function printResults(){
-  window.print();
+  try {
+    ResultPDF.generate({ test:T, report:window.lastTestReport, marked:M.slice(), attempted:A.map(function(value, i){ return has(i); }), visited:V.slice() });
+  } catch (error) {
+    window.alert(error && error.message ? error.message : "Unable to generate the result PDF.");
+  }
 }
 function finish(){
   if (!running) return;
