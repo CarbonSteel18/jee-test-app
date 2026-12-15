@@ -11,6 +11,17 @@
 body[data-theme="dark"]{color-scheme:dark;--page-bg:#000;--surface:#080808;--surface-muted:#0d0d0d;--text:#f2f2f2;--border:#343434;background:var(--page-bg);color:var(--text)}
 body[data-theme="dark"] .box,body[data-theme="dark"] #qbox,body[data-theme="dark"] footer,body[data-theme="dark"] #modal .card{background:var(--surface);color:var(--text);border-color:var(--border)}
 body[data-theme="dark"] #pal{background:var(--surface-muted);border-color:var(--border)}
+
+/* Question-palette states need explicit contrast in dark mode. */
+body[data-theme="dark"] #pal .grid button.nv{background:#3b414a;color:#f5f6f8;border:1px solid #69727e}
+body[data-theme="dark"] #pal .grid button.na{background:#a83232;color:#fff;border:1px solid #e05a5a}
+body[data-theme="dark"] #pal .grid button.ans{background:#176b3a;color:#fff;border:1px solid #39a765}
+body[data-theme="dark"] #pal .grid button.mr{background:#67409a;color:#fff;border:1px solid #a77ad9}
+body[data-theme="dark"] #pal .grid button.amr{background:#67409a;color:#fff;border:1px solid #a77ad9;position:relative}
+body[data-theme="dark"] #pal .grid button.amr::after{content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;border-radius:50%;background:#72f09a}
+body[data-theme="dark"] #pal .grid button.cur{outline:3px solid #f2f2f2;outline-offset:2px}
+body[data-theme="dark"] #pal .grid button:disabled{opacity:.72;cursor:not-allowed}
+
 body[data-theme="dark"] #tabs{background:#0d0d0d;border-color:var(--border)}
 body[data-theme="dark"] #tabs button{color:var(--text)}
 body[data-theme="dark"] #tabs button.on{background:var(--surface);color:var(--text)}
