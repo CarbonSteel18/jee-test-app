@@ -45,7 +45,8 @@ function harness(withNativeApi) {
 test("uses an immersive fallback when native fullscreen is unavailable", async () => {
   const h = harness(false);
   h.click();
-  await Promise.resolve();
+  // The fallback is applied in the rejection handler; let the promise chain settle.
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.classes.has("immersive-mode"), true);
   assert.equal(h.button.textContent, "Exit full screen");
   assert.equal(h.button.attrs["aria-pressed"], "true");
