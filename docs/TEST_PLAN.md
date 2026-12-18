@@ -232,3 +232,12 @@ Do not label a test as passed based only on code inspection.
 | N-002 | revisitQuestions is false | Previous/backward navigation and revisiting visited palette entries are blocked |
 | A-001 | Matrix checkbox accessed by keyboard | Focusable and selectable with native keyboard controls |
 | A-002 | Matrix checkbox inspected by assistive technology | Accessible row/option label is exposed |
+
+## Active-attempt recovery, result consistency and browser integrity
+
+- Start a test, answer MCQ/multi-select/numerical/matrix questions, mark items for review, navigate, then refresh. The intro screen should offer **Resume saved test** and restore answers, visited/review flags, current question and the original absolute deadline.
+- Confirm that resuming does not restart the timer. If the saved deadline has passed, resuming should immediately complete the normal time-expired submission flow.
+- Confirm **Start a new attempt** asks before discarding the saved attempt. Browser storage being blocked should be disclosed rather than silently implying recovery is active.
+- Submit a mixed attempt containing correct, partial, wrong and unanswered questions. Overall, section and subject marks/counts must reconcile; the result screen and PDF should use the same scoring report. The PDF generator must reject inconsistent aggregates.
+- During an active attempt, switch away from the browser tab/app and return. Each distinct departure increments one cumulative warning; duplicate page-visibility/page-hide events for the same departure count once. The fifth departure automatically submits after saving the current attempt.
+- Browser visibility events are best-effort signals, not comprehensive proctoring. Device/browser behavior, overlays and operating-system interruptions can affect what is detectable.

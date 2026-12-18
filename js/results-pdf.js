@@ -8,12 +8,60 @@
   function format(value) {
     return (Math.round(safeNumber(value) * 100) / 100).toString();
   }
-  function subjectOrder(name) {
-    var key = String(name || "").toLowerCase();
-    if (key.indexOf("physics") >= 0) return 0;
-    if (key.indexOf("chem") >= 0) return 1;
-    if (key.indexOf("math") >= 0) return 2;
-    return 3;
+  function validateReport(report) {
+    if (!report || !Array.isArray(report.questions) || !Array.isArray(report.sections) ||
+        !Array.isArray(report.subjects) || !report.counts) throw new Error("The scoring report is incomplete.");
+    var totals = { c:0, p:0, w:0, u:0 }, marks = 0, maximum = 0, attempted = 0;
+    report.questions.forEach(function (q) {
+      if (!q || !Object.prototype.hasOwnProperty.call(totals, q.status)) throw new Error("A question has an unknown scoring status.");
+      totals[q.status]++; marks += safeNumber(q.marks); maximum += safeNumber(q.maxMarks);
+      if (q.attempted) attempted++;
+    });
+    if (totals.c !== report.counts.correct || totals.p !== report.counts.partial ||
+        totals.w !== report.counts.wrong || totals.u !== report.counts.unattempted ||
+        attempted !== report.counts.attempted || totals.c + totals.p + totals.w + totals.u !== report.questions.length ||
+        Math.abs(marks - safeNumber(report.total)) > 1e-8 ||
+        Math.abs(maximum - safeNumber(report.maxMarks)) > 1e-8) {
+      throw new Error("Question totals do not match the overall scoring summary. The report was not generated.");
+    }
+    var sectionMarks = report.sections.reduce(function (sum, item) { return sum + safeNumber(item.marks); }, 0);
+    var sectionMaximum = report.sections.reduce(function (sum, item) { return sum + safeNumber(item.maxMarks); }, 0);
+    var subjectMarks = report.subjects.reduce(function (sum, item) { return sum + safeNumber(item.marks); }, 0);
+    var subjectMaximum = report.subjects.reduce(function (sum, item) { return sum + safeNumber(item.maxMarks); }, 0);
+    if (Math.abs(sectionMarks - report.total) > 1e-8 || Math.abs(subjectMarks - report.total) > 1e-8 ||
+        Math.abs(sectionMaximum - report.maxMarks) > 1e-8 || Math.abs(subjectMaximum - report.maxMarks) > 1e-8) {
+      throw new Error("Section or subject totals do not match the overall score. The report was not generated.");
+    }
+    function checkGroup(group, rows, label) {
+      var byStatus = { c:0, p:0, w:0, u:0 }, byMarks = { c:0, p:0, w:0 }, groupMarks = 0, groupMaximum = 0;
+      rows.forEach(function (q) {
+        byStatus[q.status]++; groupMarks += safeNumber(q.marks); groupMaximum += safeNumber(q.maxMarks);
+        if (q.status !== "u") byMarks[q.status] += safeNumber(q.marks);
+      });
+      if (byStatus.c !== group.correct || byStatus.p !== group.partial ||
+          byStatus.w !== group.wrong || byStatus.u !== group.unattempted ||
+          Math.abs(byMarks.c - safeNumber(group.correctMarks)) > 1e-8 ||
+          Math.abs(byMarks.p - safeNumber(group.partialMarks)) > 1e-8 ||
+          Math.abs(byMarks.w - safeNumber(group.wrongMarks)) > 1e-8 ||
+          Math.abs(groupMarks - safeNumber(group.marks)) > 1e-8 ||
+          Math.abs(groupMaximum - safeNumber(group.maxMarks)) > 1e-8) {
+        throw new Error(label + " outcome counts or mark distribution do not match its question results. The report was not generated.");
+      }
+    }
+    report.subjects.forEach(function (subject) {
+      var rows = report.questions.filter(function (q) { return (q.subject || q.section || "Other") === subject.subject; });
+      var subjectScore = rows.reduce(function (sum, q) { return sum + safeNumber(q.marks); }, 0);
+      var subjectMaximum = rows.reduce(function (sum, q) { return sum + safeNumber(q.maxMarks); }, 0);
+      if (Math.abs(subjectScore - subject.marks) > 1e-8 || Math.abs(subjectMaximum - subject.maxMarks) > 1e-8) {
+        throw new Error("Subject totals do not match its question results. The report was not generated.");
+      }
+      checkGroup(subject, rows, "Subject");
+    });
+    report.sections.forEach(function (section, sectionIndex) {
+      var rows = report.questions.filter(function (q) { return q.sectionIndex === sectionIndex; });
+      checkGroup(section, rows, "Section");
+    });
+    return true;
   }
   function makePieData(report) {
     return [
@@ -75,6 +123,7 @@
     var pageW = doc.internal.pageSize.getWidth();
     var margin = 15;
     var report = data.report;
+    validateReport(report);
     var title = data.test && data.test.title ? data.test.title : "JEE Test";
     var counts = report.counts;
     var reviewCount = data.marked.filter(Boolean).length;
@@ -86,24 +135,14 @@
     var notAnswered = counts.unattempted;
     var notVisited = data.visited.filter(function (value, i) { return !value && !data.attempted[i]; }).length;
 
-    // Aggregate marks by scoring outcome for each subject, not by question count.
-    var subjectMap = Object.create(null);
-    report.questions.forEach(function (question) {
-      var key = question.subject || question.section || "Other";
-      if (!subjectMap[key]) subjectMap[key] = {
-        subject:key, marks:0, maxMarks:0, correctMarks:0, partialMarks:0, wrongMarks:0,
-        correct:0, partial:0, wrong:0, skipped:0
+    // Use the scoring engine's subject aggregation so the screen and PDF share one source of truth.
+    var subjects = report.subjects.map(function (subject) {
+      return {
+        subject:subject.subject, marks:subject.marks, maxMarks:subject.maxMarks,
+        correctMarks:subject.correctMarks, partialMarks:subject.partialMarks, wrongMarks:subject.wrongMarks,
+        correct:subject.correct, partial:subject.partial, wrong:subject.wrong, skipped:subject.unattempted
       };
-      var row = subjectMap[key];
-      row.marks += safeNumber(question.marks);
-      row.maxMarks += safeNumber(question.maxMarks);
-      if (question.status === "c") { row.correct++; row.correctMarks += safeNumber(question.marks); }
-      else if (question.status === "p") { row.partial++; row.partialMarks += safeNumber(question.marks); }
-      else if (question.status === "w") { row.wrong++; row.wrongMarks += safeNumber(question.marks); }
-      else row.skipped++;
     });
-    var subjects = Object.keys(subjectMap).map(function (key) { return subjectMap[key]; })
-      .sort(function (a,b) { return subjectOrder(a.subject) - subjectOrder(b.subject) || a.subject.localeCompare(b.subject); });
 
     // Header
     doc.setFillColor(17, 36, 63);
@@ -115,6 +154,10 @@
     doc.setFont("helvetica","normal");
     doc.setFontSize(10);
     doc.text(doc.splitTextToSize(title, pageW - margin * 2), margin, 26);
+    var submissionText = data.submissionReason === "time-expired" ? "Submitted: Time expired" :
+      data.submissionReason === "integrity-limit" ? "Submitted automatically: fifth exam departure" : "Submitted: Student submission";
+    if (safeNumber(data.integrityViolations) > 0) submissionText += " · Exam departures: " + safeNumber(data.integrityViolations);
+    doc.setFontSize(8); doc.text(submissionText, margin, 35);
     doc.setTextColor(35,45,58);
 
     // Main score card
@@ -133,16 +176,15 @@
     doc.text("Question outcome", margin, 94);
     doc.addImage(drawPie(makePieData(report)), "PNG", margin, 98, 132, 85);
 
-    var statusX = 155, statusY = 106, statusW = pageW - statusX - margin;
+    var statusX = 155, statusY = 106;
     var statusItems = [
       ["Correct", counts.correct, "#23834b"],
       ["Partially correct", counts.partial, "#d99a24"],
       ["Wrong", counts.wrong, "#c94343"],
-      ["Skipped", counts.unattempted, "#8b929d"],
+      ["Skipped / unanswered", notAnswered, "#8b929d"],
       ["Answered", answered, "#2867a5"],
-      ["Not answered", notAnswered, "#8b929d"],
-      ["Not visited", notVisited, "#6d7785"],
-      ["Marked for review", markedOnly, "#7650a8"],
+      ["Not visited*", notVisited, "#6d7785"],
+      ["Marked for review only", markedOnly, "#7650a8"],
       ["Answered + marked", answeredMarked, "#7650a8"]
     ];
     doc.setFont("helvetica","normal"); doc.setFontSize(9);
@@ -153,6 +195,8 @@
       doc.setFont("helvetica","bold"); doc.text(String(item[1]), pageW - margin, y, { align:"right" });
       doc.setFont("helvetica","normal");
     });
+    doc.setFontSize(7); doc.setTextColor(105,114,126);
+    doc.text("* Not visited is included in skipped / unanswered.", statusX + 7, 177);
 
     // Subject-wise table
     var tableY = 190;
@@ -211,5 +255,6 @@
     doc.save(filename + "-result-report.pdf");
   }
 
-  root.ResultPDF = { generate:generate };
+  root.ResultPDF = { generate:generate, validateReport:validateReport };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.ResultPDF;
 })(typeof window !== "undefined" ? window : this);

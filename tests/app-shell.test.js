@@ -10,7 +10,7 @@ const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
 test('loads the application shell after its required engine modules', () => {
   const appTag = html.indexOf('<script src="js/app.js"></script>');
   assert.notEqual(appTag, -1);
-  ['js/paper-validator.js','js/paper-import.js','js/paper-engine.js','js/question-renderer.js','js/navigation-policy.js','js/scoring-engine.js']
+  ['js/paper-validator.js','js/paper-import.js','js/paper-engine.js','js/question-renderer.js','js/navigation-policy.js','js/scoring-engine.js','js/exam-session.js','js/exam-integrity.js']
     .forEach(file => assert.ok(html.indexOf('<script src="' + file + '"></script>') < appTag, file + ' must load before app.js'));
   assert.equal(html.includes('<script>'), false, 'application logic should not remain inline');
 });
@@ -20,7 +20,7 @@ test('application shell wires question state, navigation policy and submission t
     'function start()', 'function render(focusTarget)', 'function pickMatrix(', 'function importPaper(', 'PaperImport.readFile(file',
     'function saveNext()', 'function markNext()', 'function prev()',
     'NavigationPolicy.canNavigate(', 'PaperScoring.evaluateQuestion(',
-    'function finish()'
+    'function finish(reason)'
   ]) assert.ok(app.includes(fragment), 'missing application behaviour: ' + fragment);
 });
 
@@ -118,7 +118,7 @@ test('matrix review uses visible left-row labels and marks empty rows as not att
 
 test('submission scoring failures preserve the attempt and provide a retry action', () => {
   assert.ok(html.includes('id="submitError" class="notice error-list" role="alert"'));
-  const finish = app.slice(app.indexOf('function finish()'), app.indexOf('window.addEventListener("beforeunload"'));
+  const finish = app.slice(app.indexOf('function finish(reason)'), app.indexOf('window.addEventListener("beforeunload"'));
   assert.ok(finish.includes('try {'));
   assert.ok(finish.includes('PaperScoring.evaluatePaper(T.sections, A, T.marking)'));
   assert.ok(finish.includes('Your answers are still present in this page'));
@@ -130,4 +130,15 @@ test('numerical input is labelled, described and validated before it enters the 
   assert.ok(app.includes('PaperScoring.normalizeNumericResponse(v)'));
   assert.ok(app.includes('Not saved. " + normalized.message'));
   assert.ok(app.includes('A[cur] = normalized.value'));
+});
+
+test('active exam state is persisted and restored before the application starts', () => {
+  for (const fragment of ['function persistAttempt(force)', 'ExamSession.save(', 'function resumeAttempt()', 'function startNewAttempt()', 'integrityViolations:integrityViolations'])
+    assert.ok(app.includes(fragment), 'missing recovery behaviour: ' + fragment);
+  assert.ok(html.includes('id="integrityStatus"'));
+});
+
+test('browser departure policy is cumulative and submits on the fifth departure', () => {
+  for (const fragment of ['function recordExamDeparture(', 'ExamIntegrity.record(integrityViolations)', 'finish("integrity-limit")', 'document.addEventListener("visibilitychange"', 'window.addEventListener("pagehide"'])
+    assert.ok(app.includes(fragment), 'missing integrity behaviour: ' + fragment);
 });

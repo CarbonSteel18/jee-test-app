@@ -28,6 +28,7 @@ var SAMPLE = {
 
 /* ---------- State ---------- */
 var T, Q = [], A = [], V = [], M = [], cur = 0, endAt = 0, timer = null, running = false, announcedTimeWarnings = {};
+var attemptId = null, startedAt = 0, lastPersistAt = 0, integrityViolations = 0, departureActive = false, submissionReason = null;
 var TYPE = { mcq:"Single correct", multi:"One or more correct", integer:"Numerical answer", matrix:"Matrix match" };
 function $(id){ return document.getElementById(id); }
 function sign(n){ return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); }
@@ -76,7 +77,52 @@ function init(t, source){
   T.sections.forEach(function(s, si){
     s.questions.forEach(function(q, qi){ var o = {}; for (var k in q) o[k] = q[k]; o.s = si; o.n = qi; Q.push(o); });
   });
+  A = []; V = []; M = []; cur = 0; attemptId = null; startedAt = 0;
   renderIntro();
+}
+function examStorage(){
+  try { return window.localStorage; } catch (error) { return null; }
+}
+function readSavedAttempt(){
+  var storage = examStorage();
+  return storage && window.ExamSession ? ExamSession.load(storage, T, Q.length) : null;
+}
+function persistAttempt(force){
+  if (!running || !attemptId || !window.ExamSession) return false;
+  var now = Date.now();
+  if (!force && now - lastPersistAt < 5000) return true;
+  var snapshot = {
+    attemptId:attemptId, startedAt:startedAt, endAt:endAt, current:cur, updatedAt:now,
+    answers:A.map(function(value){ return value == null ? null : JSON.parse(JSON.stringify(value)); }),
+    visited:V.slice(), marked:M.slice(), integrityViolations:integrityViolations, submissionReason:submissionReason
+  };
+  var saved = ExamSession.save(examStorage(), T, snapshot);
+  if (saved) lastPersistAt = now;
+  return saved;
+}
+function clearSavedAttempt(){
+  if (window.ExamSession && attemptId) ExamSession.clear(examStorage(), T, attemptId);
+}
+function beginAttemptUI(){
+  $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true;
+  $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
+  announcedTimeWarnings = {};
+  timer = setInterval(tick, 1000); tick(); render();
+}
+function resumeAttempt(){
+  var saved = readSavedAttempt();
+  if (!saved) { renderIntro(); return; }
+  A = saved.answers; V = saved.visited; M = saved.marked; cur = saved.current;
+  endAt = saved.endAt; startedAt = saved.startedAt; attemptId = saved.attemptId;
+  integrityViolations = Number(saved.integrityViolations) || 0;
+  submissionReason = saved.submissionReason || null;
+  if (!V[cur]) V[cur] = true;
+  running = true; lastPersistAt = Date.now();
+  if (integrityViolations > 0) {
+    $("integrityStatus").textContent = "This saved attempt has " + integrityViolations + " exam departure warning(s). The fifth departure submits the test automatically.";
+    $("integrityStatus").hidden = false;
+  }
+  beginAttemptUI();
 }
 function renderIntro(){
   var rows = "";
@@ -107,7 +153,14 @@ function renderIntro(){
   $("intro").innerHTML = filePanel + '<div class="box"><h1>' + esc(T.title) + '</h1><div>' + Q.length + ' questions in ' + esc(T.duration) + ' minutes.</div>' + (details ? '<div class="muted">' + details + '</div>' : '') + '</div>' + sections + warningHtml +
     '<div class="box"><h2>Marking</h2><table>' + rows + '</table></div>' +
     '<div class="box"><h2>Question palette</h2><div class="legend"><div><span class="key nv">1</span>Not visited</div><div><span class="key na">2</span>Not answered</div><div><span class="key ans">3</span>Answered</div><div><span class="key mr">4</span>Marked for review</div><div><span class="key amr">5</span>Answered and marked for review</div></div></div>' +
-    '<button class="pri" onclick="start()">Start test</button>';
+    (function(){
+      var saved = readSavedAttempt();
+      if (saved) return '<div class="notice"><strong>Unfinished attempt found.</strong><p>Your saved answers and remaining time can be restored on this device.</p>' +
+        (saved.endAt <= Date.now() ? '<p>The saved time limit has elapsed. Resume to complete automatic submission.</p>' : '') +
+        '<button class="pri" type="button" onclick="resumeAttempt()">Resume saved test</button> ' +
+        '<button type="button" onclick="startNewAttempt()">Start a new attempt</button></div>';
+      return '<button class="pri" type="button" onclick="start()">Start test</button>';
+    })();
 }
 function importPaper(input){
   var file = input && input.files && input.files[0];
@@ -124,13 +177,27 @@ function showImportError(filename, errors){
 }
 
 /* ---------- Test ---------- */
+function startNewAttempt(){
+  if (!window.confirm("Start a new attempt and discard the saved unfinished attempt?")) return;
+  var saved = readSavedAttempt();
+  if (saved && window.ExamSession) ExamSession.clear(examStorage(), T, saved.attemptId);
+  start();
+}
 function start(){
+  if (timer) clearInterval(timer);
   Q.forEach(function(q, i){ A[i] = null; V[i] = false; M[i] = false; });
   cur = 0; V[0] = true; running = true;
-  endAt = Date.now() + T.duration * 60000;
-  $("intro").hidden = true; $("test").hidden = false; $("result").hidden = true; $("submitError").hidden = true; $("submitError").textContent = ""; $("ttl").textContent = T.title;
+  endAt = Date.now() + T.duration * 60000; startedAt = Date.now();
+  attemptId = "attempt-" + startedAt + "-" + Math.random().toString(36).slice(2);
+  integrityViolations = 0; departureActive = false; lastPersistAt = 0; submissionReason = null;
+  $("integrityStatus").hidden = true; $("integrityStatus").textContent = "";
   announcedTimeWarnings = {};
-  timer = setInterval(tick, 1000); tick(); render();
+  var recoveryReady = persistAttempt(true);
+  if (!recoveryReady) {
+    $("integrityStatus").textContent = "Warning: this browser did not allow the attempt to be saved locally. Exam recovery may be unavailable.";
+    $("integrityStatus").hidden = false;
+  }
+  beginAttemptUI();
 }
 function tick(){
   var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
@@ -140,7 +207,8 @@ function tick(){
     announcedTimeWarnings[left] = true;
     $("timeStatus").textContent = left === 600 ? "10 minutes remaining." : "5 minutes remaining.";
   }
-  if (left === 0) finish();
+  if (left === 0) finish("time-expired");
+  else persistAttempt(false);
 }
 function has(i){ var a = A[i]; if (a === null || a === undefined || a === "") return false; if (Q[i] && Q[i].type === "matrix") return Array.isArray(a) && a.some(function (row) { return Array.isArray(row) && row.length > 0; }); return !(Array.isArray(a) && !a.length); }
 function status(i){
@@ -184,7 +252,7 @@ function pickMatrix(row, column){
   var values = A[cur][row] || [], at = values.indexOf(column);
   if (at >= 0) values.splice(at, 1); else values.push(column);
   A[cur][row] = values.sort(function (a,b) { return a-b; });
-  renderPal();
+  persistAttempt(true); renderPal();
 }
 function pick(k){
   var q = Q[cur];
@@ -195,7 +263,7 @@ function pick(k){
     var on = q.type === "mcq" ? A[cur] === i : (A[cur] || []).indexOf(i) > -1;
     labels[i].className = "opt" + (on ? " sel" : "");
   }
-  renderPal();
+  persistAttempt(true); renderPal();
 }
 function setNum(v){
   var normalized = PaperScoring.normalizeNumericResponse(v);
@@ -210,20 +278,20 @@ function setNum(v){
     if ($("num").value !== normalized.value) $("num").value = normalized.value;
     $("numHelp").textContent = normalized.changed ? "Input normalized to " + normalized.value + "." : "";
   }
-  renderPal();
+  persistAttempt(true); renderPal();
 }
 function canNavigateTo(i){
   return NavigationPolicy.canNavigate(cur, i, V, Q.map(function (question) { return question.s; }), T.nav);
 }
 function go(i, focusTarget){
   if (!canNavigateTo(i)) return;
-  cur = i; V[i] = true; $("pal").className = ""; render(focusTarget);
+  cur = i; V[i] = true; $("pal").className = ""; persistAttempt(true); render(focusTarget);
 }
-function saveNext(){ M[cur] = false; next(); }
-function markNext(){ M[cur] = true; next(); }
+function saveNext(){ M[cur] = false; persistAttempt(true); next(); }
+function markNext(){ M[cur] = true; persistAttempt(true); next(); }
 function next(){ if (cur < Q.length - 1) go(cur + 1); else render(); }
 function prev(){ if (cur > 0 && !(T.nav && T.nav.revisit === false)) go(cur - 1); }
-function clearAns(){ A[cur] = null; M[cur] = false; render(); }
+function clearAns(){ A[cur] = null; M[cur] = false; persistAttempt(true); render(); }
 function syncPaletteAccessibility(){
   var mobile = window.matchMedia && window.matchMedia("(max-width: 800px)").matches;
   var open = $("pal").classList.contains("open");
@@ -301,13 +369,15 @@ function show(q, a){
 }
 function printResults(){
   try {
-    ResultPDF.generate({ test:T, report:window.lastTestReport, marked:M.slice(), attempted:A.map(function(value, i){ return has(i); }), visited:V.slice() });
+    ResultPDF.generate({ test:T, report:window.lastTestReport, marked:M.slice(), attempted:A.map(function(value, i){ return has(i); }), visited:V.slice(), submissionReason:submissionReason, integrityViolations:integrityViolations });
   } catch (error) {
     window.alert(error && error.message ? error.message : "Unable to generate the result PDF.");
   }
 }
-function finish(){
+function finish(reason){
   if (!running) return;
+  submissionReason = reason || submissionReason || "manual";
+  persistAttempt(true);
   var report;
   try {
     report = PaperScoring.evaluatePaper(T.sections, A, T.marking);
@@ -323,6 +393,8 @@ function finish(){
     return;
   }
   running = false; clearInterval(timer); timer = null;
+  clearSavedAttempt();
+  $("integrityStatus").hidden = true;
   $("submitError").hidden = true;
   $("modal").hidden = true; $("test").hidden = true; $("result").hidden = false;
   window.lastTestReport = report;
@@ -340,17 +412,56 @@ function finish(){
       (q.sol ? '<div class="sol"><b>Solution:</b> ' + q.sol + '</div>' : "") + '</div>';
   });
   var rows = report.sections.map(function(o){
-    return "<tr><td>" + esc(o.name) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correct + "</td><td>" + o.partial + "</td><td>" + o.wrong + "</td><td>" + o.unattempted + "</td></tr>";
+    return "<tr><td>" + esc(o.name) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correctMarks + "</td><td>" + o.partialMarks + "</td><td>" + o.wrongMarks + "</td><td>" + [o.correct,o.partial,o.wrong,o.unattempted].join(" / ") + "</td></tr>";
   }).join("");
   var subjectRows = report.subjects.map(function(o){
-    return "<tr><td>" + esc(o.subject) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correct + "</td><td>" + o.partial + "</td><td>" + o.wrong + "</td></tr>";
+    return "<tr><td>" + esc(o.subject) + "</td><td>" + o.marks + " / " + o.maxMarks + "</td><td>" + o.correctMarks + "</td><td>" + o.partialMarks + "</td><td>" + o.wrongMarks + "</td><td>" + [o.correct,o.partial,o.wrong,o.unattempted].join(" / ") + "</td></tr>";
   }).join("");
+  submissionReason = reason || submissionReason || "manual";
+  var submissionLabel = submissionReason === "time-expired" ? "Time expired" : submissionReason === "integrity-limit" ? "Automatically submitted after 5 exam departures" : "Submitted by student";
+  var reviewCount = M.filter(Boolean).length;
+  var answeredMarked = M.reduce(function(sum, marked, i){ return sum + (marked && has(i) ? 1 : 0); }, 0);
+  var notVisited = V.reduce(function(sum, visited, i){ return sum + (!visited && !has(i) ? 1 : 0); }, 0);
   $("result").innerHTML = '<div class="box"><h1>' + esc(T.title) + '</h1><div class="big">' + report.total + ' / ' + report.maxMarks + '</div>' +
-    '<div class="muted">Correct: ' + report.counts.correct + ' · Partial: ' + report.counts.partial + ' · Wrong: ' + report.counts.wrong + ' · Unattempted: ' + report.counts.unattempted + '</div></div>' +
-    '<div class="box"><h2>Section performance</h2><table><tr><th>Section</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th><th>Skipped</th></tr>' + rows + '</table></div>' +
-    '<div class="box"><h2>Subject performance</h2><table><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Partial</th><th>Wrong</th></tr>' + subjectRows + '</table></div>' +
+    '<div class="muted">' + submissionLabel + ' · Correct: ' + report.counts.correct + ' · Partial: ' + report.counts.partial + ' · Wrong: ' + report.counts.wrong + ' · Skipped: ' + report.counts.unattempted + '</div>' +
+    '<div class="muted">Answered: ' + report.counts.attempted + ' · Not visited (subset of skipped): ' + notVisited + ' · Marked for review only: ' + (reviewCount - answeredMarked) + ' · Answered + marked: ' + answeredMarked + '</div></div>' +
+    '<div class="box"><h2>Section performance</h2><table><tr><th>Section</th><th>Marks</th><th>Correct marks</th><th>Partial marks</th><th>Wrong marks</th><th>C / P / W / S</th></tr>' + rows + '</table></div>' +
+    '<div class="box"><h2>Subject performance</h2><table><tr><th>Subject</th><th>Marks</th><th>Correct marks</th><th>Partial marks</th><th>Wrong marks</th><th>C / P / W / S</th></tr>' + subjectRows + '</table></div>' +
     '<div class="no-print" style="margin:12px 0"><button class="pri" type="button" onclick="printResults()">Download result PDF</button></div><h2>Review</h2>' + rv + '<button class="pri no-print" onclick="location.reload()">Back to start</button>';
   window.scrollTo(0, 0); math($("result"));
 }
-window.addEventListener("beforeunload", function(e){ if (running) { e.preventDefault(); e.returnValue = ""; } });
+function recordExamDeparture(source){
+  if (!running || departureActive || !window.ExamIntegrity) return;
+  departureActive = true;
+  var outcome = ExamIntegrity.record(integrityViolations);
+  integrityViolations = outcome.count;
+  persistAttempt(true);
+  if (outcome.submit) {
+    $("integrityStatus").textContent = "The fifth exam departure was recorded. The test has been submitted automatically.";
+    $("integrityStatus").hidden = false;
+    finish("integrity-limit");
+    return;
+  }
+  $("integrityStatus").textContent = "Exam integrity warning " + outcome.count + " of 5. " +
+    (outcome.remaining === 1 ? "One more departure will submit the test automatically." :
+      outcome.remaining + " departures remain before automatic submission.");
+  $("integrityStatus").hidden = true;
+}
+document.addEventListener("visibilitychange", function(){
+  if (!running) return;
+  if (document.visibilityState === "hidden") recordExamDeparture("visibility");
+  else {
+    departureActive = false;
+    if (integrityViolations > 0 && integrityViolations < 5) $("integrityStatus").hidden = false;
+  }
+});
+window.addEventListener("pagehide", function(){
+  if (running && document.visibilityState !== "hidden") recordExamDeparture("pagehide");
+});
+window.addEventListener("pageshow", function(){
+  if (running && document.visibilityState === "visible") departureActive = false;
+});
+window.addEventListener("beforeunload", function(e){
+  if (running) { persistAttempt(true); e.preventDefault(); e.returnValue = ""; }
+});
 load();

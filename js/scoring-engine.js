@@ -96,15 +96,18 @@
     var sectionResults = [], questionResults = [], total = 0, maximum = 0;
     var totals = { correct:0, partial:0, wrong:0, unattempted:0, attempted:0 };
     sections.forEach(function (section, sectionIndex) {
-      var sr = { id:section.id || null, name:section.name, subject:section.subject || section.name, marks:0, maxMarks:0, correct:0, partial:0, wrong:0, unattempted:0, attempted:0, questions:[] };
+      var sr = { id:section.id || null, name:section.name, subject:section.subject || section.name, marks:0, maxMarks:0, correctMarks:0, partialMarks:0, wrongMarks:0, correct:0, partial:0, wrong:0, unattempted:0, attempted:0, questions:[] };
       (section.questions || []).forEach(function (q, questionIndex) {
         var key = q.id || sectionIndex + ":" + questionIndex;
         var response = Array.isArray(responses) ? responses[questionResults.length] : (responses && Object.prototype.hasOwnProperty.call(responses, key) ? responses[key] : null);
         var r = evaluateQuestion(q, response, marking);
-        var item = { id:q.id || null, section:section.name, subject:section.subject || section.name, questionIndex:questionIndex, status:r.status, marks:r.marks, maxMarks:r.maxMarks, attempted:r.attempted, response:response == null ? null : response, correctAnswer:q.ans, solution:q.sol || null };
+        var item = { id:q.id || null, section:section.name, sectionIndex:sectionIndex, subject:section.subject || section.name, questionIndex:questionIndex, status:r.status, marks:r.marks, maxMarks:r.maxMarks, attempted:r.attempted, response:response == null ? null : response, correctAnswer:q.ans, solution:q.sol || null };
         questionResults.push(item); sr.questions.push(item);
         sr.marks = round(sr.marks + r.marks); sr.maxMarks = round(sr.maxMarks + r.maxMarks);
         sr[r.status === "c" ? "correct" : r.status === "p" ? "partial" : r.status === "w" ? "wrong" : "unattempted"]++;
+        if (r.status === "c") sr.correctMarks = round(sr.correctMarks + r.marks);
+        else if (r.status === "p") sr.partialMarks = round(sr.partialMarks + r.marks);
+        else if (r.status === "w") sr.wrongMarks = round(sr.wrongMarks + r.marks);
         if (r.attempted) sr.attempted++;
       });
       total = round(total + sr.marks); maximum = round(maximum + sr.maxMarks);
@@ -114,11 +117,21 @@
     var subjects = Object.create(null);
     sectionResults.forEach(function (s) {
       var key = s.subject || s.name;
-      if (!subjects[key]) subjects[key] = { subject:key, marks:0, maxMarks:0, correct:0, partial:0, wrong:0, unattempted:0, attempted:0 };
+      if (!subjects[key]) subjects[key] = { subject:key, marks:0, maxMarks:0, correctMarks:0, partialMarks:0, wrongMarks:0, correct:0, partial:0, wrong:0, unattempted:0, attempted:0 };
       var t = subjects[key];
-      ["marks","maxMarks","correct","partial","wrong","unattempted","attempted"].forEach(function (k) { t[k] = typeof t[k] === "number" ? (k === "marks" || k === "maxMarks" ? round(t[k] + s[k]) : t[k] + s[k]) : s[k]; });
+      ["marks","maxMarks","correctMarks","partialMarks","wrongMarks","correct","partial","wrong","unattempted","attempted"].forEach(function (k) { t[k] = typeof t[k] === "number" ? (k === "marks" || k === "maxMarks" ? round(t[k] + s[k]) : t[k] + s[k]) : s[k]; });
     });
-    return { total:total, maxMarks:maximum, sections:sectionResults, subjects:Object.keys(subjects).sort().map(function (k) { return subjects[k]; }), questions:questionResults, counts:totals };
+    var subjectNames = Object.keys(subjects).sort(function (a,b) {
+      function priority(name) {
+        var key = String(name || "").toLowerCase();
+        if (key.indexOf("physics") >= 0) return 0;
+        if (key.indexOf("chem") >= 0) return 1;
+        if (key.indexOf("math") >= 0) return 2;
+        return 3;
+      }
+      return priority(a) - priority(b) || a.localeCompare(b);
+    });
+    return { total:total, maxMarks:maximum, sections:sectionResults, subjects:subjectNames.map(function (k) { return subjects[k]; }), questions:questionResults, counts:totals };
   }
   function serialize(report) { return JSON.stringify(report); }
   root.PaperScoring = { evaluateQuestion:evaluateQuestion, evaluatePaper:evaluatePaper, serialize:serialize, normalizeNumericResponse:normalizeNumericResponse };
