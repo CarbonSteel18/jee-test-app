@@ -44,14 +44,15 @@ body[data-theme="dark"] #num,body[data-theme="dark"] input,body[data-theme="dark
 body[data-theme="dark"] .qt img.paper-asset--vector,body[data-theme="dark"] .opt img.paper-asset--vector{filter:invert(1) hue-rotate(180deg)}
 body[data-theme="dark"] .qt img.paper-asset--static,body[data-theme="dark"] .opt img.paper-asset--static{background:#fff;border-color:#777}
 #site-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:#1d4f91;color:#fff}
-.fullscreen-toggle{position:fixed;top:8px;right:8px;z-index:30;padding:7px 11px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+/* Keep the floating control clear of the theme toggle and the test footer. */
+.fullscreen-toggle{position:fixed;top:auto;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:30;padding:7px 11px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 body[data-theme="dark"] .fullscreen-toggle{background:#111;color:#fff;border-color:#777}
 body.immersive-mode{height:100%;overflow:hidden}
 body.immersive-mode #site-header{display:none}
 body.immersive-mode #test{height:100dvh;min-height:100dvh}
 body.immersive-mode #intro,body.immersive-mode #result{height:100dvh;max-height:100dvh;overflow-y:auto;padding-top:54px}
 @supports not (height:100dvh){body.immersive-mode #test,body.immersive-mode #intro,body.immersive-mode #result{height:100vh;min-height:100vh;max-height:100vh}}
-@media(max-width:800px){.fullscreen-toggle{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}}
+@media(max-width:800px){.fullscreen-toggle{top:auto;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
 :fullscreen{background:var(--page-bg,#f3f5f8)}
 :-webkit-full-screen{background:var(--page-bg,#f3f5f8)}
 #site-header button{padding:6px 12px;border-color:#fff;background:transparent;color:#fff}
