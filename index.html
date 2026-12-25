@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="js/rules-config.js"></script>
+<script src="js/rules-gate.js"></script>
 <title>JEE Test</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
@@ -56,6 +58,7 @@ body.immersive-mode #intro,body.immersive-mode #result{height:100dvh;max-height:
 :fullscreen{background:var(--page-bg,#f3f5f8)}
 :-webkit-full-screen{background:var(--page-bg,#f3f5f8)}
 #site-header button{padding:6px 12px;border-color:#fff;background:transparent;color:#fff}
+#site-header .rules-link{color:#fff;text-decoration:underline;font-size:14px}
 body[data-theme="dark"] #site-header{background:#111}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -124,7 +127,7 @@ footer .sp{flex:1}
 </head>
 <body>
 
-<div id="site-header"><strong>JEE Test</strong><button type="button" data-theme-toggle aria-pressed="false">Dark mode</button></div>
+<div id="site-header"><strong>JEE Test</strong><nav aria-label="Site navigation"><a class="rules-link" href="rules.html">Rules &amp; Regulations</a></nav><button type="button" data-theme-toggle aria-pressed="false">Dark mode</button></div>
 <button id="fullscreenToggle" class="fullscreen-toggle" type="button" aria-pressed="false" aria-label="Enter full screen">Full screen</button>
 <div id="intro" class="screen"></div>
 
