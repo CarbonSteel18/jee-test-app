@@ -1,0 +1,167 @@
+:root {
+  color-scheme: light;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #111;
+  background: #fff;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: #111;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.68;
+}
+.document {
+  width: min(100% - 36px, 900px);
+  margin: 34px auto 56px;
+  padding: 48px 64px 34px;
+  border: 1px solid #bdbdbd;
+  background: #fff;
+}
+.document-header { text-align: center; }
+.wordmark {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .24em;
+}
+.document-series {
+  margin: 7px 0 18px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+.rule-line { height: 1px; background: #111; margin: 0 0 25px; }
+h1 {
+  margin: 0;
+  font-size: clamp(34px, 5vw, 48px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+}
+.subtitle { margin: 12px 0 28px; font-size: 15px; font-style: italic; }
+.document-control {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid #777;
+  border-bottom: 1px solid #777;
+  text-align: left;
+}
+.document-control div { padding: 10px 14px; border-bottom: 1px solid #ddd; }
+.document-control div:nth-last-child(-n+2) { border-bottom: 0; }
+.document-control dt {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.document-control dd { margin: 2px 0 0; font-size: 13px; }
+.preamble { margin: 32px 0 30px; }
+.preamble h2, .declaration h2 {
+  padding-bottom: 7px;
+  border-bottom: 1px solid #111;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+.preamble p { margin: 12px 0; text-align: justify; }
+.clause { margin: 28px 0; break-inside: avoid; }
+.clause h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #aaa;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.clause-number {
+  flex: 0 0 auto;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  letter-spacing: .08em;
+}
+.clause ol { margin: 0; padding-left: 27px; }
+.clause li { padding-left: 5px; margin: 7px 0; text-align: justify; }
+.declaration {
+  margin-top: 42px;
+  padding-top: 20px;
+  border-top: 2px solid #111;
+}
+.declaration > p { text-align: justify; }
+.acknowledgement {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 22px 0 12px;
+  padding: 15px;
+  border: 1px solid #777;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.acknowledgement input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 1px 0 0;
+  accent-color: #111;
+}
+#rules-continue {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1px solid #111;
+  border-radius: 0;
+  background: #111;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+#rules-continue:disabled { background: #eee; color: #777; border-color: #aaa; cursor: not-allowed; }
+#rules-continue:focus-visible, .acknowledgement input:focus-visible { outline: 3px solid #555; outline-offset: 3px; }
+.status { min-height: 1.5em; margin: 8px 0 0; font-size: 13px; }
+.document-footnote {
+  margin: 24px 0 0;
+  color: #444;
+  font-size: 12px;
+  font-style: italic;
+  text-align: center !important;
+}
+.document-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 35px;
+  padding-top: 12px;
+  border-top: 1px solid #777;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+@media (max-width: 650px) {
+  .document { width: 100%; margin: 0; padding: 30px 22px 28px; border: 0; }
+  .document-control { grid-template-columns: 1fr; }
+  .document-control div, .document-control div:nth-last-child(-n+2) { border-bottom: 1px solid #ddd; }
+  .document-control div:last-child { border-bottom: 0; }
+  .clause h2 { font-size: 17px; }
+  .clause li { text-align: left; }
+}
+@media print {
+  @page { size: A4; margin: 17mm; }
+  body { font-size: 10.5pt; }
+  .document { width: auto; margin: 0; padding: 0; border: 0; }
+  #rules-continue, .acknowledgement, .status { display: none; }
+  .clause { break-inside: auto; }
+  .clause li { orphans: 3; widows: 3; }
+}
