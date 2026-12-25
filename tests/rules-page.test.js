@@ -49,6 +49,8 @@ test('rules page is monochrome and uses a formal document presentation', () => {
 
 test('acknowledgement is versioned and required before proceeding', () => {
   assert.match(config, /VERSION:\s*"1\.0"/);
+  assert.ok(rules.includes('id="rules-version"'));
+  assert.ok(page.includes('footerVersion.textContent = window.JeeRules.VERSION'));
   assert.ok(gate.includes('hasCurrentAcknowledgement'));
   assert.ok(gate.includes('window.location.replace'));
   assert.ok(page.includes('checkbox.checked'));
