@@ -6,6 +6,11 @@
   var status = document.getElementById("rules-status");
   if (!checkbox || !button || !status || !window.JeeRules) return;
 
+  var versionLabel = document.getElementById("rules-version");
+  var footerVersion = document.getElementById("rules-footer-version");
+  if (versionLabel) versionLabel.textContent = window.JeeRules.VERSION;
+  if (footerVersion) footerVersion.textContent = window.JeeRules.VERSION;
+
   var params = new URLSearchParams(window.location.search);
   var requestedReturn = params.get("return") || "";
   var returnPaper = null;
