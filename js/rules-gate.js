@@ -4,8 +4,9 @@
   var config = window.JeeRules;
   if (!config) return;
 
-  function hasCurrentAcknowledgement(storage) {
+  function hasCurrentAcknowledgement(storageName) {
     try {
+      var storage = window[storageName];
       var raw = storage.getItem(config.STORAGE_KEY);
       if (!raw) return false;
       var record = JSON.parse(raw);
@@ -15,8 +16,8 @@
     }
   }
 
-  if (hasCurrentAcknowledgement(window.localStorage) ||
-      hasCurrentAcknowledgement(window.sessionStorage)) return;
+  if (hasCurrentAcknowledgement("localStorage") ||
+      hasCurrentAcknowledgement("sessionStorage")) return;
 
   var destination = new URL("rules.html", window.location.href);
   if (window.location.search) destination.searchParams.set("return", window.location.search);
