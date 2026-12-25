@@ -19,6 +19,7 @@
   if (hasCurrentAcknowledgement("localStorage") ||
       hasCurrentAcknowledgement("sessionStorage")) return;
 
+  document.documentElement.style.visibility = "hidden";
   var destination = new URL("rules.html", window.location.href);
   if (window.location.search) destination.searchParams.set("return", window.location.search);
   window.location.replace(destination.href);
