@@ -46,7 +46,7 @@
       status.textContent = "Your browser could not save this acknowledgement. Please enable site storage and try again.";
       return;
     }
-    var destination = "index.html";
+    var destination = "exam.html";
     if (returnPaper !== null) destination += "?t=" + encodeURIComponent(returnPaper);
     window.location.replace(destination);
   });

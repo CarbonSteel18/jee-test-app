@@ -9,7 +9,7 @@ const styles = fs.readFileSync(path.join(root, 'css/rules.css'), 'utf8');
 const gate = fs.readFileSync(path.join(root, 'js/rules-gate.js'), 'utf8');
 const page = fs.readFileSync(path.join(root, 'js/rules-page.js'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'js/rules-config.js'), 'utf8');
-const appShell = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const appShell = fs.readFileSync(path.join(root, 'exam.html'), 'utf8');
 
 test('rules document contains all nine clauses and the formal acknowledgement', () => {
   for (const heading of [
