@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'exam.html'), 'utf8');
 const scripts = [
   'js/paper-validator.js','js/paper-import.js','js/paper-engine.js','js/question-renderer.js',
   'js/navigation-policy.js','js/scoring-engine.js','js/theme-toggle.js','js/results-pdf.js',
