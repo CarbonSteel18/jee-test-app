@@ -14,7 +14,7 @@ a{color:inherit}
 .main-nav a{font-size:13px;font-weight:600;text-decoration:none;color:var(--muted);white-space:nowrap}
 .main-nav a:hover,.text-link:hover,.site-footer a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
 .main-nav .nav-primary{color:var(--accent)}
-.theme-toggle{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:4px;padding:8px 12px;font:600 12px inherit;cursor:pointer}
+.theme-toggle{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:4px;padding:8px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .page-shell{width:min(1120px,calc(100% - 40px));margin:0 auto}
 .intro-section{padding:74px 0 52px;max-width:850px}
 .eyebrow{margin:0 0 12px;color:#58708a;font-size:10px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
@@ -51,9 +51,9 @@ h1,h2,h3,p{margin-top:0}
 .control-group{display:flex;flex-direction:column;gap:7px}
 .control-label{font-size:11px;font-weight:750;color:var(--muted)}
 .segmented{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:4px;background:var(--surface);gap:2px}
-.segmented button{min-height:34px;padding:6px 14px;border:0;border-radius:3px;background:transparent;color:var(--muted);font:600 12px inherit;cursor:pointer}
+.segmented button{min-height:34px;padding:6px 14px;border:0;border-radius:3px;background:transparent;color:var(--muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .segmented button.is-active{background:var(--accent);color:#fff}
-#ranking-subject{min-width:170px;height:40px;padding:0 32px 0 11px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--text);font:13px inherit}
+#ranking-subject{min-width:170px;height:40px;padding:0 32px 0 11px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--text);font-family:inherit;font-size:13px}
 .leaderboard-panel{background:var(--surface);border:1px solid var(--line);border-radius:5px;box-shadow:var(--shadow)}
 .leaderboard-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:19px 20px;border-bottom:1px solid var(--line)}
 .leaderboard-title-row h3{margin:0 0 3px;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:600}
