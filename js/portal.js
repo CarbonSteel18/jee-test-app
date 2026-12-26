@@ -1,6 +1,11 @@
 /* Accessible client-side controls for the DBMS leaderboard preview. */
 (function(){
   "use strict";
+  // Keep previously shared paper URLs working after the portal became index.html.
+  if(new URLSearchParams(window.location.search).has("t")){
+    window.location.replace("exam.html"+window.location.search+window.location.hash);
+    return;
+  }
   var modeButtons=Array.prototype.slice.call(document.querySelectorAll("[data-ranking-mode]"));
   var subject=document.getElementById("ranking-subject");
   var title=document.getElementById("leaderboard-title");
