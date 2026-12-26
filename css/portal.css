@@ -89,3 +89,9 @@ body[data-theme="dark"] .segmented button.is-active{background:#e3e3e3;color:#08
  .leaderboard-footnote{padding:11px 13px}
  .site-footer{align-items:flex-start;flex-direction:column}
 }
+
+.contact-section{padding:24px 0 28px;border-top:1px solid var(--line)}
+.contact-section h2{margin:0 0 6px;font-size:18px;font-weight:650;letter-spacing:-.015em}
+.contact-section p{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.65}
+.contact-section a{display:inline-block;color:var(--accent);font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+body[data-theme="dark"] .contact-section a{color:#eee}
