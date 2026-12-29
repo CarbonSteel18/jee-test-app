@@ -95,3 +95,63 @@ body[data-theme="dark"] .segmented button.is-active{background:#e3e3e3;color:#08
 .contact-section p{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.65}
 .contact-section a{display:inline-block;color:var(--accent);font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 body[data-theme="dark"] .contact-section a{color:#eee}
+
+/* Editorial refinement: quieter hierarchy, fewer dashboard-like decorations. */
+body{font-family:Arial,Helvetica,sans-serif;line-height:1.65}
+.site-header{min-height:62px;padding-left:clamp(18px,7vw,92px);padding-right:clamp(18px,7vw,92px)}
+.brand{font-size:14px;letter-spacing:.025em}
+.page-shell{width:min(980px,calc(100% - 44px))}
+.intro-section{padding:64px 0 38px;max-width:720px}
+.intro-section h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,5vw,48px);font-weight:normal;letter-spacing:-.025em}
+.intro-copy{font-size:15px;line-height:1.8;max-width:650px}
+.intro-actions{display:none}
+.card-index,.eyebrow{display:none}
+.destination-grid{gap:0;margin-bottom:54px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.destination-card,.destination-card:last-child{min-height:190px;padding:22px 20px 20px;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent}
+.destination-card:last-child{border-right:0}
+.destination-card.exam-card{border-top:0}
+.destination-card:hover{background:var(--surface-soft);border-color:var(--line)}
+.destination-card h2{margin:0 0 10px;font-family:Georgia,"Times New Roman",serif;font-size:20px;font-weight:normal;letter-spacing:0}
+.destination-card p{font-size:13px;line-height:1.7}
+.card-link{font-size:12px;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.dbms-section,.ranking-section{padding:34px 0 42px}
+.section-heading h2,.about-section h2{font-family:Georgia,"Times New Roman",serif;font-size:27px;font-weight:normal;letter-spacing:0}
+.section-description{line-height:1.7}
+.privacy-label,.public-label{border:0;padding:3px 0;border-radius:0;font-size:11px}
+.stats-grid{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat-card{min-height:105px;padding:14px 15px;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent}
+.stat-card:last-child{border-right:0}
+.stat-card strong{font-size:25px;font-weight:500}
+.leaderboard-panel{border:1px solid var(--line);border-radius:0}
+.leaderboard-title-row{padding:16px 18px}
+.leaderboard-title-row h3{font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:normal}
+.leaderboard-table th{font-weight:600;letter-spacing:.025em}
+.leaderboard-table td{padding-top:18px;padding-bottom:18px}
+.about-section{padding:34px 0 48px}
+.about-section>p:last-child{line-height:1.85}
+.contact-section{width:min(980px,calc(100% - 44px));margin:0 auto;padding:24px 0 28px}
+.contact-section h2{font-family:Georgia,"Times New Roman",serif;font-size:20px;font-weight:normal}
+.site-footer{padding-left:clamp(18px,7vw,92px);padding-right:clamp(18px,7vw,92px)}
+body[data-theme="dark"] .destination-card:hover{background:#171717}
+@media(max-width:850px){
+ .destination-grid{grid-template-columns:1fr 1fr}
+ .destination-card:nth-child(2){border-right:0}
+ .destination-card:last-child{grid-column:1/-1;border-top:1px solid var(--line);min-height:150px}
+ .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .stat-card:nth-child(3){border-right:0}
+ .stat-card:nth-child(4),.stat-card:nth-child(5){border-top:1px solid var(--line)}
+}
+@media(max-width:600px){
+ .page-shell{width:calc(100% - 34px)}
+ .intro-section{padding:43px 0 29px}
+ .intro-section h1{font-size:37px}
+ .destination-grid{grid-template-columns:1fr}
+ .destination-card,.destination-card:last-child{grid-column:auto;min-height:0;padding:19px 15px;border-right:0;border-top:1px solid var(--line)}
+ .destination-card:first-child{border-top:0}
+ .destination-card h2{font-size:20px}
+ .stats-grid{grid-template-columns:1fr 1fr}
+ .stat-card{border-top:1px solid var(--line);border-right:1px solid var(--line)}
+ .stat-card:nth-child(2n){border-right:0}
+ .stat-card:nth-child(-n+2){border-top:0}
+ .contact-section{width:calc(100% - 34px)}
+}
